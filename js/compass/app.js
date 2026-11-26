@@ -56,14 +56,14 @@ const NAV = {
       ["resources.html", "Resource library"],
       ["events.html", "Events & sessions"],
     ]],
-    ["Ask Sam", "ask.html"],
+    ["Ask AI guide", "ask.html"],
   ],
   parent: [
     ["Parent view", "parent.html"],
     ["Parents & schools", "portal.html"],
     ["CBE guidance", "cbe.html"],
     ["How it works", "method.html"],
-    ["Ask Sam", "ask.html"],
+    ["Ask AI guide", "ask.html"],
     ["Book a session", "booking.html"],
   ],
   mentor: [
@@ -92,7 +92,7 @@ const NAV = {
       ["cbe.html", "CBE & transition"],
     ]],
     ["Parents & schools", "portal.html"],
-    ["Ask Sam", "ask.html"],
+    ["Ask AI guide", "ask.html"],
     ["Book a session", "booking.html"],
   ],
 };
@@ -286,7 +286,7 @@ export function mountChrome({ active = "" } = {}) {
               <a href="method.html">The method</a>
               <a href="assessment.html">Clarity Assessment</a>
               <a href="resources.html">Resource library</a>
-              <a href="ask.html">Ask Sam (AI guide)</a>
+              <a href="ask.html">Ask AI guide</a>
               <a href="circles.html">Mentorship circles</a>
               <a href="events.html">Events &amp; sessions</a>
             </div>
