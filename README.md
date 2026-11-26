@@ -12,6 +12,13 @@ The product is deliberately **not** a speaker website, blog or generic course ma
 
 ---
 
+## Live deployment
+
+Production site: <https://vidambu-compass.vercel.app> (Vercel, account `pefrika-dev`).
+Source: <https://github.com/Pefrika-dev/vidambu-compass>.
+
+The site is static: `vercel.json` pins the output directory to the project root because there is no build step. Redeploy with `vercel deploy --prod --yes --project vidambu-compass --create-if-missing --verify`.
+
 ## Run locally
 
 Requires Node.js 20 or newer. No dependencies or build step.
