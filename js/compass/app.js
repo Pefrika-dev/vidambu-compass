@@ -33,48 +33,67 @@ export const ROLE_LABEL = {
   admin: "Administrator",
 };
 
+/**
+ * Primary navigation. Each entry is [label, href] or [group label, [[href, label], ...]].
+ * Groups keep the menu short while still making every surface reachable in one tap.
+ */
 const NAV = {
   student: [
-    ["dashboard.html", "Dashboard"],
-    ["study-hub.html", "Study hub"],
-    ["program.html", "Plan"],
-    ["daily.html", "Daily Three"],
-    ["story.html", "Story"],
-    ["resources.html", "Resources"],
-    ["ask.html", "Ask Sam"],
-    ["circles.html", "Circles"],
-    ["events.html", "Events"],
+    ["Dashboard", "dashboard.html"],
+    ["12-week plan", "program.html"],
+    ["Daily Three", "daily.html"],
+    ["Study tools", [
+      ["study-hub.html", "Study hub (start here)"],
+      ["guides.html", "Subject guides"],
+      ["planner.html", "Target & revision planner"],
+      ["retention.html", "Retention Constitution"],
+      ["videos.html", "Sam's video clips"],
+      ["cbe.html", "CBE & transition"],
+    ]],
+    ["My progress", [
+      ["story.html", "Growth story"],
+      ["circles.html", "Mentorship circles"],
+      ["resources.html", "Resource library"],
+      ["events.html", "Events & sessions"],
+    ]],
+    ["Ask Sam", "ask.html"],
   ],
   parent: [
-    ["parent.html", "Parent view"],
-    ["portal.html", "For schools"],
-    ["resources.html", "Resources"],
-    ["events.html", "Events"],
-    ["method.html", "Method"],
-    ["booking.html", "Book"],
+    ["Parent view", "parent.html"],
+    ["Parents & schools", "portal.html"],
+    ["CBE guidance", "cbe.html"],
+    ["How it works", "method.html"],
+    ["Ask Sam", "ask.html"],
+    ["Book a session", "booking.html"],
   ],
   mentor: [
-    ["mentor.html", "Mentor desk"],
-    ["portal.html", "For schools"],
-    ["resources.html", "Resources"],
-    ["events.html", "Events"],
-    ["method.html", "Method"],
+    ["Mentor desk", "mentor.html"],
+    ["Parents & schools", "portal.html"],
+    ["Resource library", "resources.html"],
+    ["Events", "events.html"],
+    ["How it works", "method.html"],
   ],
   admin: [
-    ["admin.html", "Admin"],
-    ["portal.html", "For schools"],
-    ["resources.html", "Resources"],
-    ["events.html", "Events"],
-    ["method.html", "Method"],
+    ["Admin", "admin.html"],
+    ["Parents & schools", "portal.html"],
+    ["Resource library", "resources.html"],
+    ["Events", "events.html"],
+    ["How it works", "method.html"],
   ],
   guest: [
-    ["about.html", "About Sam"],
-    ["study-hub.html", "Study hub"],
-    ["portal.html", "For schools"],
-    ["method.html", "Method"],
-    ["ask.html", "Ask Sam"],
-    ["events.html", "Events"],
-    ["booking.html", "Book"],
+    ["About Sam", "about.html"],
+    ["How it works", "method.html"],
+    ["Study tools", [
+      ["study-hub.html", "Study hub (start here)"],
+      ["guides.html", "Subject guides"],
+      ["planner.html", "Target & revision planner"],
+      ["retention.html", "Retention Constitution"],
+      ["videos.html", "Sam's video clips"],
+      ["cbe.html", "CBE & transition"],
+    ]],
+    ["Parents & schools", "portal.html"],
+    ["Ask Sam", "ask.html"],
+    ["Book a session", "booking.html"],
   ],
 };
 
@@ -196,11 +215,17 @@ export function mountChrome({ active = "" } = {}) {
   const user = getSession();
   const role = user?.role || "guest";
   const links = NAV[role] || NAV.guest;
+  const navLink = ([href, label]) =>
+    `<a href="${href}"${href === active ? ' aria-current="page"' : ""}>${label}</a>`;
   const navItems = links
-    .map(
-      ([href, label]) =>
-        `<a href="${href}"${href === active ? ' aria-current="page"' : ""}>${label}</a>`
-    )
+    .map(([label, target]) => {
+      if (typeof target === "string") return navLink([target, label]);
+      const groupActive = target.some(([href]) => href === active);
+      return `<details class="nav-group"${groupActive ? ' data-active="true"' : ""}>
+        <summary>${label}<span class="nav-caret" aria-hidden="true">▾</span></summary>
+        <div class="nav-panel">${target.map(navLink).join("")}</div>
+      </details>`;
+    })
     .join("");
 
   const sessionArea = user
@@ -275,7 +300,7 @@ export function mountChrome({ active = "" } = {}) {
               <a href="retention.html">Retention Constitution</a>
               <a href="videos.html">Video clips</a>
               <a href="cbe.html">CBE guidance</a>
-              <a href="portal.html">Impact portal</a>
+              <a href="portal.html">Parents &amp; schools portal</a>
               <a href="store.html">Books &amp; materials</a>
               <a href="booking.html">Book a session</a>
             </div>

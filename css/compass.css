@@ -147,6 +147,28 @@ h3.display { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
 }
 .site-nav a:hover { color: var(--ivory); background: rgba(246, 240, 228, 0.06); }
 .site-nav a[aria-current="page"] { color: var(--gold-2); }
+.nav-group { position: relative; }
+.nav-group > summary {
+  list-style: none; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  text-decoration: none; color: rgba(246, 240, 228, 0.72);
+  font-size: 0.9rem; font-weight: 600; padding: 0.5rem 0.65rem;
+  border-radius: 4px; white-space: nowrap;
+}
+.nav-group > summary::-webkit-details-marker { display: none; }
+.nav-group > summary:hover,
+.nav-group[data-active="true"] > summary,
+.nav-group[open] > summary { color: var(--gold-2); background: rgba(246, 240, 228, 0.06); }
+.nav-caret { font-size: 0.7rem; opacity: 0.8; }
+.nav-panel {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
+  display: none; gap: 0.1rem; min-width: 240px;
+  background: var(--ink-2); border: 1px solid var(--line-dark);
+  border-radius: var(--radius-sm); padding: 0.5rem;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.38);
+}
+.nav-group[open] .nav-panel { display: grid; }
+.nav-panel a { white-space: nowrap; }
 .header-actions { display: flex; align-items: center; gap: 0.6rem; }
 .session-chip {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -169,6 +191,13 @@ h3.display { font-size: clamp(1.4rem, 2.4vw, 1.9rem); }
   }
   .site-nav.is-open { display: flex; }
   .site-nav a { padding: 0.65rem 0.5rem; }
+  .site-nav .nav-group { width: 100%; }
+  .site-nav .nav-group > summary { width: 100%; padding: 0.65rem 0.5rem; }
+  .site-nav .nav-panel {
+    position: static; min-width: 0; box-shadow: none;
+    background: transparent; border: 0; border-left: 1px solid var(--line-dark);
+    border-radius: 0; padding: 0.15rem 0 0.35rem 0.75rem; margin: 0.1rem 0 0.3rem 0.6rem;
+  }
   .header-actions { display: none; }
   .site-nav .nav-auth { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.6rem; padding-top: 0.8rem; border-top: 1px solid var(--line-dark); }
 }
