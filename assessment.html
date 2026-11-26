@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clarity Assessment · Vidambu Compass</title>
+  <meta name="description" content="A seven-minute Clarity Assessment that produces a personal Student Blueprint: strengths, obstacles, three priority areas and a baseline progress score.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap--narrow">
+      <div class="stack stack--lg">
+
+        <div class="stack stack--sm">
+          <p class="eyebrow">Clarity Assessment · 7 minutes</p>
+          <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Start with an honest snapshot.</h1>
+          <p class="lede">Answer a few questions about your goal, habits, confidence and support. You will leave with a Student Blueprint: your strengths, obstacles, three priority areas, a baseline progress score and a recommended mentorship path.</p>
+          <div class="note">
+            This is <b>not a scientific diagnosis</b> and it does not decide your future. It is a self-reported starting point for tracking progress, and you can retake it whenever your situation changes.
+          </div>
+        </div>
+
+        <!-- Gate for guests / non-students -->
+        <div id="gate" class="card" hidden>
+          <div class="stack">
+            <h2 class="card-title">A student session is needed</h2>
+            <p class="muted small" id="gate-message">Sign in as a student to save your blueprint and plan.</p>
+            <div class="cluster">
+              <a class="btn btn-primary" href="auth.html?role=student&next=assessment.html">Sign in as student</a>
+              <button class="btn btn-outline" type="button" id="gate-demo">Continue as demo student</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wizard -->
+        <form id="assessment-form" class="card" novalidate hidden>
+          <div class="wizard-head">
+            <div>
+              <p class="card-kicker">Clarity Assessment</p>
+              <p class="small muted" id="step-label" aria-live="polite">Step 1 of 6</p>
+            </div>
+            <div class="wizard-steps" id="wizard-steps" aria-hidden="true"></div>
+          </div>
+
+          <div id="steps"></div>
+
+          <div class="wizard-nav">
+            <button class="btn btn-outline" type="button" id="back-btn" hidden>Back</button>
+            <button class="btn btn-primary" type="button" id="next-btn">Next</button>
+            <button class="btn btn-primary" type="submit" id="submit-btn" hidden>Build my blueprint</button>
+          </div>
+        </form>
+
+        <!-- Result -->
+        <section id="result" hidden aria-live="polite"></section>
+
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, getSession, signIn, escapeHtml, saveAssessment, ringSvg,
+  } from "./js/compass/app.js";
+  import { getAssessmentContent } from "./js/compass/content.js";
+
+  mountChrome({ active: "assessment.html" });
+
+  const gate = document.getElementById("gate");
+  const gateMessage = document.getElementById("gate-message");
+  const gateDemo = document.getElementById("gate-demo");
+  const form = document.getElementById("assessment-form");
+  const stepsWrap = document.getElementById("steps");
+  const stepsDots = document.getElementById("wizard-steps");
+  const stepLabel = document.getElementById("step-label");
+  const backBtn = document.getElementById("back-btn");
+  const nextBtn = document.getElementById("next-btn");
+  const submitBtn = document.getElementById("submit-btn");
+  const resultSection = document.getElementById("result");
+
+  let assessmentContent = null;
+  let steps = [];
+  let currentStep = 0;
+
+  function questionField(areaId, question) {
+    const name = `${areaId}.${question.id}`;
+    const id = `q-${areaId}-${question.id}`;
+    const label = escapeHtml(question.label);
+    const error = `<p class="field-error" data-error-for="${name}" hidden></p>`;
+
+    switch (question.type) {
+      case "select":
+        return `<div class="field" data-field="${name}">
+          <label for="${id}">${label}</label>
+          <select id="${id}" name="${name}" required>
+            <option value="">Choose an option…</option>
+            ${(question.options || []).map((option) => `<option value="${escapeHtml(option)}">${escapeHtml(option)}</option>`).join("")}
+          </select>
+          ${error}
+        </div>`;
+      case "text":
+        return `<div class="field" data-field="${name}">
+          <label for="${id}">${label}</label>
+          <input id="${id}" name="${name}" type="text" placeholder="${escapeHtml(question.placeholder || "")}" required>
+          ${error}
+        </div>`;
+      case "number":
+        return `<div class="field" data-field="${name}">
+          <label for="${id}">${label}</label>
+          <input id="${id}" name="${name}" type="number" min="${question.min ?? 0}" max="${question.max ?? 100}" step="1" inputmode="numeric" required>
+          ${error}
+        </div>`;
+      case "multiselect":
+        return `<fieldset class="field" data-field="${name}" data-optional="true">
+          <legend class="label">${label} <span class="muted micro">(choose any)</span></legend>
+          <div class="choices">
+            ${(question.options || []).map((option) => `<label class="choice"><input type="checkbox" name="${name}" value="${escapeHtml(option)}"> ${escapeHtml(option)}</label>`).join("")}
+          </div>
+        </fieldset>`;
+      case "scale":
+        return `<fieldset class="field" data-field="${name}">
+          <legend class="label">${label}</legend>
+          <div class="scale">
+            ${[1, 2, 3, 4, 5].map((value) => `<label><input type="radio" name="${name}" value="${value}" required> ${value}</label>`).join("")}
+          </div>
+          <div class="scale-legend"><span>${escapeHtml(question.low || "Low")}</span><span>${escapeHtml(question.high || "High")}</span></div>
+          ${error}
+        </fieldset>`;
+      case "boolean":
+        return `<fieldset class="field" data-field="${name}">
+          <legend class="label">${label}</legend>
+          <div class="choices">
+            <label class="choice"><input type="radio" name="${name}" value="yes" required> Yes</label>
+            <label class="choice"><input type="radio" name="${name}" value="no"> No</label>
+          </div>
+          ${error}
+        </fieldset>`;
+      default:
+        return "";
+    }
+  }
+
+  function baselineStepHtml() {
+    const baseline = assessmentContent.baseline;
+    return `<fieldset class="field">
+      <legend class="display" style="font-size:1.6rem; margin-bottom:.4rem">${escapeHtml(baseline.intro)}</legend>
+      <p class="small muted" style="margin-bottom:1rem">1 = not yet · 5 = strong. There are no wrong answers.</p>
+      <div class="stack">
+        ${baseline.items.map((item) => `
+          <fieldset class="field" data-field="baseline.${item.id}">
+            <legend class="label">${escapeHtml(item.label)}</legend>
+            <p class="hint">${escapeHtml(item.description)}</p>
+            <div class="scale">
+              ${[1, 2, 3, 4, 5].map((value) => `<label><input type="radio" name="baseline.${item.id}" value="${value}" required> ${value}</label>`).join("")}
+            </div>
+            <p class="field-error" data-error-for="baseline.${item.id}" hidden></p>
+          </fieldset>`).join("")}
+      </div>
+    </fieldset>`;
+  }
+
+  function renderSteps() {
+    stepsWrap.innerHTML = steps.map((step, index) => `
+      <section class="step${index === 0 ? " is-active" : ""}" data-step="${index}" aria-label="${escapeHtml(step.title)}">
+        ${step.baseline ? baselineStepHtml() : `
+          <fieldset class="field">
+            <legend class="display" style="font-size:1.6rem; margin-bottom:1rem">${escapeHtml(step.title)}</legend>
+            <div class="stack">
+              ${step.questions.map((question) => questionField(step.areaId, question)).join("")}
+            </div>
+          </fieldset>`}
+      </section>`).join("");
+
+    stepsDots.innerHTML = steps.map((_, index) => `<span data-dot="${index}"></span>`).join("");
+    updateChrome();
+  }
+
+  function updateChrome() {
+    stepLabel.textContent = `Step ${currentStep + 1} of ${steps.length}`;
+    stepsWrap.querySelectorAll(".step").forEach((element, index) => {
+      element.classList.toggle("is-active", index === currentStep);
+    });
+    stepsDots.querySelectorAll("[data-dot]").forEach((dot, index) => {
+      dot.classList.toggle("is-done", index < currentStep);
+      dot.classList.toggle("is-current", index === currentStep);
+    });
+    backBtn.hidden = currentStep === 0;
+    nextBtn.hidden = currentStep === steps.length - 1;
+    submitBtn.hidden = currentStep !== steps.length - 1;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function currentStepElement() {
+    return stepsWrap.querySelector(`[data-step="${currentStep}"]`);
+  }
+
+  function questionNames(step) {
+    if (step.baseline) {
+      return assessmentContent.baseline.items.map((item) => ({ name: `baseline.${item.id}`, type: "scale", label: item.label }));
+    }
+    return step.questions.map((question) => ({
+      name: `${step.areaId}.${question.id}`,
+      type: question.type,
+      label: question.label,
+      min: question.min,
+      max: question.max,
+    }));
+  }
+
+  function validateStep(step) {
+    const element = currentStepElement();
+    let valid = true;
+    questionNames(step).forEach((question) => {
+      if (question.type === "multiselect") return;
+      const error = element.querySelector(`[data-error-for="${question.name}"]`);
+      let ok = false;
+      if (question.type === "scale" || question.type === "boolean") {
+        ok = Boolean(element.querySelector(`input[name="${question.name}"]:checked`));
+      } else {
+        const input = element.querySelector(`[name="${question.name}"]`);
+        ok = Boolean(input && input.value.trim());
+        if (ok && question.type === "number") {
+          const value = Number(input.value);
+          ok = Number.isFinite(value) && value >= (question.min ?? 0) && value <= (question.max ?? 100);
+        }
+      }
+      if (error) {
+        error.hidden = ok;
+        error.textContent = ok ? "" : `Please answer: ${question.label}`;
+      }
+      if (!ok) valid = false;
+    });
+    return valid;
+  }
+
+  function collectAnswers() {
+    const answers = {};
+    steps.forEach((step) => {
+      if (step.baseline) {
+        answers.baseline = answers.baseline || {};
+        assessmentContent.baseline.items.forEach((item) => {
+          const checked = document.querySelector(`input[name="baseline.${item.id}"]:checked`);
+          answers.baseline[item.id] = checked ? Number(checked.value) : null;
+        });
+        return;
+      }
+      answers[step.areaId] = answers[step.areaId] || {};
+      step.questions.forEach((question) => {
+        const name = `${step.areaId}.${question.id}`;
+        if (question.type === "multiselect") {
+          answers[step.areaId][question.id] = [...document.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+        } else if (question.type === "scale") {
+          const checked = document.querySelector(`input[name="${name}"]:checked`);
+          answers[step.areaId][question.id] = checked ? Number(checked.value) : null;
+        } else if (question.type === "boolean") {
+          const checked = document.querySelector(`input[name="${name}"]:checked`);
+          answers[step.areaId][question.id] = checked ? checked.value === "yes" : null;
+        } else if (question.type === "number") {
+          const input = document.querySelector(`[name="${name}"]`);
+          answers[step.areaId][question.id] = input ? Number(input.value) : null;
+        } else {
+          const input = document.querySelector(`[name="${name}"]`);
+          answers[step.areaId][question.id] = input ? input.value.trim() : "";
+        }
+      });
+    });
+    return answers;
+  }
+
+  function renderResult(blueprint) {
+    const baseline = blueprint.baseline;
+    resultSection.hidden = false;
+    resultSection.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="story-banner">
+          <div class="flex-between">
+            <div class="stack stack--sm" style="max-width:52ch">
+              <p class="eyebrow on-dark">Your Student Blueprint</p>
+              <h2 class="display" style="font-size:clamp(1.9rem,4vw,2.8rem)">Here is your starting point.</h2>
+              <p class="small" style="color:rgba(246,240,228,.75)">${escapeHtml(blueprint.recommendedPath.title)} · ${escapeHtml(blueprint.recommendedPath.focus)}</p>
+            </div>
+            <div style="text-align:center">
+              ${ringSvg(baseline.score, { dark: true, size: 118 })}
+              <p class="micro" style="color:rgba(246,240,228,.55); margin-top:.3rem">Baseline progress</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Baseline</p>
+              <h3 class="card-title">A number to move, not a verdict</h3>
+            </div>
+            <span class="badge badge--gold">Self-reported</span>
+          </div>
+          <p class="small muted">${escapeHtml(baseline.explanation)}</p>
+          <div class="grid grid-2" style="margin-top:1.1rem">
+            ${baseline.items.map((item) => `
+              <div class="stack stack--sm">
+                <div class="flex-between"><span class="small">${escapeHtml(item.label)}</span><span class="mono micro muted">${item.percent}%</span></div>
+                <div class="bar"><span style="width:${item.percent}%"></span></div>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <p class="eyebrow">Strengths</p>
+            <ul class="stack stack--sm" style="margin-top:.8rem">
+              ${blueprint.strengths.map((strength) => `
+                <li>
+                  <p style="font-weight:700">${escapeHtml(strength.label)}</p>
+                  <p class="small muted">${escapeHtml(strength.detail)}</p>
+                </li>`).join("")}
+            </ul>
+          </div>
+          <div class="card">
+            <p class="eyebrow">Obstacles</p>
+            <ul class="stack stack--sm" style="margin-top:.8rem">
+              ${blueprint.obstacles.map((obstacle) => `
+                <li>
+                  <p style="font-weight:700">${escapeHtml(obstacle.label)}</p>
+                  <p class="small muted">${escapeHtml(obstacle.detail)}</p>
+                </li>`).join("")}
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <p class="eyebrow">Three priority areas</p>
+          <div class="grid grid-3" style="margin-top:.9rem">
+            ${blueprint.priorities.map((priority, index) => `
+              <div class="card card--soft card--flat">
+                <span class="badge badge--gold">Priority ${index + 1}</span>
+                <h4 class="card-title" style="font-size:1.1rem; margin:.55rem 0 .35rem">${escapeHtml(priority.label)}</h4>
+                <div class="bar"><span style="width:${priority.score}%"></span></div>
+                <p class="micro muted" style="margin-top:.4rem">Relative focus signal: ${priority.score}/100 (derived from your answers).</p>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div class="card card--gold">
+          <div class="flex-between">
+            <div>
+              <p class="eyebrow">Recommended mentorship path</p>
+              <h3 class="display" style="font-size:1.7rem; margin-top:.35rem">${escapeHtml(blueprint.recommendedPath.title)}</h3>
+              <p class="small muted" style="margin-top:.3rem">${escapeHtml(blueprint.recommendedPath.focus)}</p>
+            </div>
+            <a class="btn btn-primary" href="dashboard.html">Open my dashboard</a>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Keep it in perspective.</b> ${escapeHtml(blueprint.honestyNote)}
+        </div>
+
+        <div class="cluster">
+          <a class="btn btn-ink" href="program.html">View my 12-week plan</a>
+          <a class="btn btn-outline" href="ask.html">Ask Sam about my blueprint</a>
+          <button class="btn btn-ghost" type="button" id="retake">Retake assessment</button>
+        </div>
+      </div>`;
+
+    document.getElementById("retake").addEventListener("click", () => {
+      resultSection.hidden = true;
+      form.hidden = false;
+      currentStep = 0;
+      form.reset();
+      updateChrome();
+    });
+    resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function start() {
+    gate.hidden = true;
+    form.hidden = false;
+    assessmentContent = await getAssessmentContent();
+    steps = [
+      ...assessmentContent.areas.map((area) => ({
+        title: area.label,
+        areaId: area.id,
+        questions: area.questions,
+      })),
+      { title: "Baseline self-check", baseline: true },
+    ];
+    currentStep = 0;
+    renderSteps();
+  }
+
+  nextBtn.addEventListener("click", () => {
+    if (!validateStep(steps[currentStep])) return;
+    currentStep += 1;
+    updateChrome();
+  });
+
+  backBtn.addEventListener("click", () => {
+    currentStep = Math.max(0, currentStep - 1);
+    updateChrome();
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    for (let index = 0; index < steps.length; index += 1) {
+      currentStep = index;
+      updateChrome();
+      if (!validateStep(steps[index])) return;
+    }
+    const answers = collectAnswers();
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Building…";
+    try {
+      const saved = await saveAssessment(answers);
+      form.hidden = true;
+      renderResult(saved.blueprint);
+    } catch (error) {
+      console.error(error);
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Build my blueprint";
+      alert("Your blueprint could not be saved. Please try again.");
+    }
+  });
+
+  gateDemo.addEventListener("click", () => {
+    signIn({ role: "student", name: "Amani Demo", email: "student@demo.vidambucompass.local", demo: true });
+    start().catch((error) => {
+      console.error(error);
+      gateMessage.textContent = "The assessment could not load. Please refresh the page.";
+    });
+  });
+
+  const user = getSession();
+  if (user && user.role === "student") {
+    start().catch((error) => {
+      console.error(error);
+      gate.hidden = false;
+      gateMessage.textContent = "The assessment could not load. Please refresh the page.";
+    });
+  } else {
+    gate.hidden = false;
+    if (user) {
+      gateMessage.textContent = `You are signed in as ${user.role}. This assessment belongs to student accounts — switch to a student session to continue.`;
+      gateDemo.hidden = true;
+      gate.querySelector("a").textContent = "Switch to a student account";
+    }
+  }
+</script>
+</body>
+</html>

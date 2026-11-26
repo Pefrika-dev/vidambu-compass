@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard · Vidambu Compass</title>
+  <meta name="description" content="Your student dashboard: current week, Daily Three, blueprint priorities, mentor feedback and proof of progress.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite">
+        <p class="muted">Loading your compass…</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate,
+    ringSvg, setActionCompleted, seedSampleData, toast, stepSourceLabel,
+  } from "./js/compass/app.js";
+  import { dailyThree, computeNextStep, missedActionCount } from "./js/compass/plan.js";
+
+  mountChrome({ active: "dashboard.html" });
+  const user = requireAuth(["student"]);
+  const app = document.getElementById("app");
+
+  function findActionTitle(program, actionId) {
+    for (const week of program.weeks) {
+      const action = week.actions.find((item) => item.id === actionId);
+      if (action) return action.title;
+    }
+    return actionId;
+  }
+
+  function emptyState() {
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="stack stack--sm">
+          <p class="eyebrow">Student dashboard</p>
+          <h1 class="display">Your compass is waiting.</h1>
+          <p class="lede">Take the seven-minute Clarity Assessment to generate your blueprint and your 12-week Ascension Path.</p>
+        </div>
+        <div class="card card--gold">
+          <div class="flex-between">
+            <div class="stack stack--sm">
+              <h2 class="card-title">No plan yet</h2>
+              <p class="small muted">You can start fresh, or load clearly labelled sample data to explore the dashboard, evidence and mentor flows.</p>
+            </div>
+            <div class="cluster">
+              <a class="btn btn-primary" href="assessment.html">Start assessment</a>
+              <button class="btn btn-outline" type="button" id="seed-sample">Load sample data</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("seed-sample").addEventListener("click", async () => {
+      try {
+        await seedSampleData();
+        toast("Sample student data loaded. It is labelled and can be deleted from your profile.", "ok");
+        render();
+      } catch (error) {
+        console.error(error);
+        toast("Sample data could not be loaded.", "danger");
+      }
+    });
+  }
+
+  function render() {
+    const record = getStudentRecord();
+    if (!record.program || !record.blueprint) {
+      emptyState();
+      return;
+    }
+    const stats = progressStats(record.program, record.completions);
+    const currentWeek = record.program.weeks.find((week) => week.week === stats.currentWeek) || record.program.weeks[0];
+    const pending = dailyThree(currentWeek.actions, Object.keys(record.completions));
+    const latestFeedback = [...record.feedback].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).at(-1) || null;
+    const latestReflection = [...record.reflections].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).at(-1) || null;
+    const missedCount = missedActionCount(record.program, record.completions, stats.currentWeek);
+    const nextStep = computeNextStep({
+      currentWeek: stats.currentWeek,
+      missedCount,
+      feedback: latestFeedback,
+      priorities: record.blueprint.priorities,
+      reflection: latestReflection?.text,
+      difficulty: latestReflection?.difficulty,
+    });
+    const nextCheckIn = record.program.weeks.find((week) => week.week >= stats.currentWeek && week.mentorCheckIn);
+    const name = user?.name?.split(" ")[0] || "there";
+
+    const activity = [
+      ...Object.entries(record.completions).map(([actionId, meta]) => ({
+        type: "action",
+        title: findActionTitle(record.program, actionId),
+        week: meta.week,
+        date: meta.completedAt,
+      })),
+      ...record.reflections.map((item) => ({ type: "reflection", title: `Reflection · week ${item.week}`, week: item.week, date: item.createdAt })),
+      ...record.evidence.map((item) => ({ type: "evidence", title: item.title, week: item.week, date: item.createdAt })),
+      ...record.feedback.map((item) => ({ type: "feedback", title: `Mentor feedback · week ${item.week}`, week: item.week, date: item.createdAt })),
+    ].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 7);
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        ${record.profile?.sample ? `<div class="note"><b>Sample data.</b> This dashboard is pre-filled with clearly labelled sample progress so the flows can be reviewed. Delete it from <a href="profile.html">your profile</a>.</div>` : ""}
+
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Student dashboard · week ${stats.currentWeek} of 12</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Habari, ${escapeHtml(name)}.</h1>
+            <p class="lede">${escapeHtml(currentWeek.theme)}. Three actions, one reflection, and evidence you can point to.</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-primary" href="daily.html">Open Daily Three</a>
+            <a class="btn btn-outline" href="story.html">Growth story</a>
+          </div>
+        </div>
+
+        <div class="grid grid-4">
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <p class="stat-label">Overall progress</p>
+                <p class="stat-value">${stats.percent}%</p>
+                <p class="micro muted">${stats.done} of ${stats.total} actions</p>
+              </div>
+              ${ringSvg(stats.percent, { size: 82, stroke: 7 })}
+            </div>
+          </div>
+          <div class="card">
+            <p class="stat-label">Current focus</p>
+            <p class="stat-value">Week ${stats.currentWeek}</p>
+            <p class="micro muted">${escapeHtml(currentWeek.theme)}</p>
+          </div>
+          <div class="card">
+            <p class="stat-label">Weeks completed</p>
+            <p class="stat-value">${stats.weeksComplete}<span class="muted" style="font-size:1.2rem"> / 12</span></p>
+            <p class="micro muted">All three actions done</p>
+          </div>
+          <div class="card">
+            <p class="stat-label">Evidence collected</p>
+            <p class="stat-value">${record.evidence.length}</p>
+            <p class="micro muted">${nextCheckIn ? `Next mentor check-in: week ${nextCheckIn.week}` : "No check-in scheduled"}</p>
+          </div>
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack stack--lg">
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Today · Daily Three</p>
+                  <h2 class="card-title">${escapeHtml(currentWeek.theme)}</h2>
+                </div>
+                <span class="badge badge--gold">${pending.length} open</span>
+              </div>
+              ${pending.length ? `
+                <div class="stack stack--sm">
+                  ${pending.map((action) => `
+                    <label class="task" style="cursor:pointer">
+                      <input type="checkbox" data-action="${action.id}" data-week="${currentWeek.week}">
+                      <span class="task-title">${escapeHtml(action.title)}</span>
+                    </label>`).join("")}
+                </div>` : `
+                <div class="note note--ok">
+                  <b>Week ${currentWeek.week} is complete.</b> The next focus unlocks when you open the Daily Three.
+                </div>`}
+              <div class="cluster" style="margin-top:1.1rem">
+                <a class="btn btn-outline btn-sm" href="daily.html">Add a reflection or evidence</a>
+                <a class="btn btn-ghost btn-sm" href="program.html">See the full path</a>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Next step</p>
+                  <h2 class="card-title">What moves the needle now</h2>
+                </div>
+                <span class="badge badge--ok">${escapeHtml(stepSourceLabel(nextStep.source))}</span>
+              </div>
+              <p style="font-weight:700; font-size:1.05rem">${escapeHtml(nextStep.action)}</p>
+              <p class="small muted" style="margin-top:.4rem">${escapeHtml(nextStep.reason)}</p>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Recent activity</p>
+                  <h2 class="card-title">Proof in motion</h2>
+                </div>
+                <a class="small" href="story.html" style="color:var(--gold-ink); font-weight:700; text-decoration:none">Full story →</a>
+              </div>
+              ${activity.length ? `<div class="timeline">${activity.map((item) => `
+                <div class="timeline-item ${item.type === "feedback" ? "timeline-item--ok" : item.type === "reflection" ? "timeline-item--muted" : ""}">
+                  <p class="timeline-date">${fmtDate(item.date, { short: true })} · week ${item.week}</p>
+                  <p class="timeline-title">${escapeHtml(item.title)}</p>
+                </div>`).join("")}</div>` : `<p class="muted small">No activity yet. Complete an action to start the record.</p>`}
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--gold">
+              <p class="eyebrow">Your blueprint</p>
+              <div class="flex-between" style="margin-top:.6rem">
+                <span class="small muted">Baseline</span>
+                <span class="mono" style="font-weight:700">${record.blueprint.baseline.score}/100</span>
+              </div>
+              <div class="bar" style="margin:.5rem 0 1rem"><span style="width:${record.blueprint.baseline.score}%"></span></div>
+              <ol class="stack stack--sm">
+                ${record.blueprint.priorities.map((priority, index) => `
+                  <li class="flex-between" style="gap:.6rem">
+                    <span class="small"><b class="mono" style="color:var(--gold-ink)">0${index + 1}</b> ${escapeHtml(priority.label)}</span>
+                  </li>`).join("")}
+              </ol>
+              <p class="micro muted" style="margin-top:.8rem">${escapeHtml(record.blueprint.recommendedPath.title)}</p>
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Mentor feedback</p>
+              ${latestFeedback ? `
+                <div class="stack stack--sm" style="margin-top:.7rem">
+                  <div class="flex-between">
+                    <span class="small"><b>${escapeHtml(latestFeedback.mentorName)}</b></span>
+                    <span class="badge badge--gold">${latestFeedback.rating}/5</span>
+                  </div>
+                  <p class="small">${escapeHtml(latestFeedback.comment)}</p>
+                  <p class="micro muted">Week ${latestFeedback.week} · ${fmtDate(latestFeedback.createdAt, { short: true })}</p>
+                </div>` : `
+                <p class="small muted" style="margin-top:.6rem">No mentor feedback yet. Your first structured review appears here after a check-in.</p>`}
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Recent evidence</p>
+              ${record.evidence.length ? `<ul class="stack stack--sm" style="margin-top:.7rem">
+                ${record.evidence.slice(-3).reverse().map((item) => `
+                  <li>
+                    <p class="small" style="font-weight:700">${escapeHtml(item.title)}</p>
+                    <p class="micro muted">Week ${item.week} · ${escapeHtml(item.type)} · ${fmtDate(item.createdAt, { short: true })}</p>
+                  </li>`).join("")}
+              </ul>` : `<p class="small muted" style="margin-top:.6rem">Evidence is the difference between a claim and proof. Add your first item from the Daily Three page.</p>`}
+            </div>
+          </aside>
+        </div>
+      </div>`;
+
+    app.querySelectorAll("[data-action]").forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        setActionCompleted(checkbox.dataset.action, Number(checkbox.dataset.week), checkbox.checked);
+        toast(checkbox.checked ? "Action completed — proof logged." : "Action reopened.", "ok");
+        render();
+      });
+    });
+  }
+
+  if (user) {
+    render();
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ask Sam · Vidambu Compass</title>
+  <meta name="description" content="An AI study guide grounded only in approved Sam Vidambu materials, with a citation for every substantive answer and a clear escalation path.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Ask Sam · AI guide</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Answers with a source, or an honest “I don’t know.”</h1>
+            <p class="lede">This guide retrieves answers only from approved Sam Vidambu materials. It is not Sam, it cannot improvise his voice, and it will not invent a citation.</p>
+          </div>
+          <a class="btn btn-outline" href="resources.html">Browse resources</a>
+        </div>
+
+        <div class="note">
+          <b>Important.</b> Ask Sam is an AI guide, not Sam Vidambu himself. It does not provide therapy, medical advice or crisis support. For anything serious, speak to a human mentor or a trusted adult.
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack">
+            <div class="card">
+              <div class="chat" id="chat" aria-live="polite">
+                <div class="msg msg--ai">
+                  <p class="msg-label">Compass guide · AI</p>
+                  <p>Ask me about planning, consistency, motivation or building evidence of progress. I will answer from approved materials and show the source. If I do not have a confident answer, I will say so.</p>
+                </div>
+              </div>
+
+              <div class="cluster" id="suggestions" style="margin-top:1rem"></div>
+
+              <form id="ask-form" class="stack" style="margin-top:1rem">
+                <div class="field">
+                  <label for="ask-input">Your question</label>
+                  <input id="ask-input" type="text" maxlength="400" placeholder="e.g. How do I stay consistent when motivation drops?" autocomplete="off" required>
+                </div>
+                <div class="flex-between">
+                  <label class="checkline">
+                    <input type="checkbox" id="journal-consent">
+                    <span class="small">Use my latest reflection as context (explicit consent).</span>
+                  </label>
+                  <button class="btn btn-primary" type="submit" id="ask-submit" disabled>Loading sources…</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card card--soft">
+              <p class="eyebrow">Safeguarding</p>
+              <p class="small" style="margin-top:.5rem">If a message suggests immediate danger or self-harm, the guide stops retrieving and points to human help. It never pretends to be a crisis service.</p>
+              <p class="micro muted" style="margin-top:.4rem">If you are in immediate danger, contact local emergency services or a trusted adult now.</p>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card">
+              <p class="eyebrow">Approved sources</p>
+              <ul class="stack stack--sm" id="source-list" style="margin-top:.7rem">
+                <li class="small muted">Loading…</li>
+              </ul>
+            </div>
+            <div class="card card--gold">
+              <p class="eyebrow">What it will not do</p>
+              <ul class="stack stack--sm small" style="margin-top:.6rem; list-style:disc; padding-left:1.1rem">
+                <li>Impersonate Sam or invent quotes.</li>
+                <li>Answer from unapproved material.</li>
+                <li>Read your private journal without consent.</li>
+                <li>Replace a human mentor.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <p class="eyebrow">Need a human?</p>
+              <p class="small muted" style="margin-top:.5rem">Book a mentor check-in or attend a circle session.</p>
+              <div class="cluster" style="margin-top:.7rem">
+                <a class="btn btn-outline btn-sm" href="events.html">Events</a>
+                <a class="btn btn-outline btn-sm" href="circles.html">Circles</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml, getSession, getStudentRecord, toast } from "./js/compass/app.js";
+  import { getAiSources, getResources } from "./js/compass/content.js";
+  import { store } from "./js/compass/store.js";
+  import { retrieveAnswer, isCrisis, crisisResponse, recommendResource } from "./js/compass/assistant.js";
+
+  mountChrome({ active: "ask.html" });
+
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("ask-form");
+  const input = document.getElementById("ask-input");
+  const suggestions = document.getElementById("suggestions");
+  const sourceList = document.getElementById("source-list");
+  const journalConsent = document.getElementById("journal-consent");
+  const askSubmit = document.getElementById("ask-submit");
+
+  let sources = [];
+  let resources = [];
+
+  function scrollChat() {
+    chat.lastElementChild?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function addMessage({ role, html, label }) {
+    const wrapper = document.createElement("div");
+    wrapper.className = `msg msg--${role}`;
+    wrapper.innerHTML = `
+      <p class="msg-label">${label}</p>
+      ${html}`;
+    chat.appendChild(wrapper);
+    scrollChat();
+  }
+
+  function citationHtml(citations) {
+    if (!citations?.length) return "";
+    return citations.map((citation) => `
+      <div class="citation">Source: <b>${escapeHtml(citation.title)}</b> (${escapeHtml(citation.type)}) · approved material</div>`).join("");
+  }
+
+  function ask(question) {
+    const text = question.trim();
+    if (!text) return;
+    addMessage({ role: "user", label: "You", html: `<p>${escapeHtml(text)}</p>` });
+
+    if (isCrisis(text)) {
+      addMessage({
+        role: "ai",
+        label: "Compass guide · AI · safeguarding",
+        html: `<div class="note note--danger" style="margin:0"><p>${escapeHtml(
+          crisisResponse(text) || "Please reach out to a trusted adult or local emergency services right now."
+        )}</p></div>
+        <p class="micro muted" style="margin-top:.6rem">This is an automated safety response, not a conversation with Sam or a crisis counsellor.</p>`,
+      });
+      return;
+    }
+
+    const consents = store.getConsents();
+    const session = getSession();
+    const record = getStudentRecord();
+    let query = text;
+    let usedJournal = false;
+    if (journalConsent.checked && consents.aiJournalUse && session?.role === "student") {
+      const latest = [...record.reflections].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).at(-1);
+      if (latest) {
+        query = `${text} ${latest.text}`;
+        usedJournal = true;
+      }
+    }
+
+    const result = retrieveAnswer(query, sources);
+    if (result.matched) {
+      addMessage({
+        role: "ai",
+        label: "Compass guide · AI",
+        html: `<p>${escapeHtml(result.answer)}</p>
+          ${citationHtml(result.citations)}
+          ${usedJournal ? `<p class="micro muted" style="margin-top:.5rem">Your latest reflection was included because you consented to AI journal use.</p>` : ""}
+          <p class="micro muted" style="margin-top:.5rem">AI guide — not Sam Vidambu. Verify important decisions with a human mentor.</p>`,
+      });
+      return;
+    }
+
+    const resource = recommendResource(query, resources);
+    addMessage({
+      role: "ai",
+      label: "Compass guide · AI",
+      html: `<p>${escapeHtml(result.fallback)}</p>
+        ${resource ? `<p class="small" style="margin-top:.6rem">Related resource: <b>${escapeHtml(resource.title)}</b> — ${escapeHtml(resource.summary)}</p>
+          <p style="margin-top:.5rem"><a class="btn btn-outline btn-sm" href="resources.html">Open the library</a></p>` : ""}
+        <p class="micro muted" style="margin-top:.5rem">A human mentor can answer what the approved materials do not cover.</p>`,
+    });
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = input.value;
+    input.value = "";
+    ask(question);
+  });
+
+  journalConsent.addEventListener("change", () => {
+    const consents = store.getConsents();
+    store.saveConsents({ ...consents, aiJournalUse: journalConsent.checked });
+    if (journalConsent.checked) {
+      toast("AI journal context enabled. You can switch it off at any time.", "ok");
+    }
+  });
+
+  try {
+    const [loadedSources, loadedResources] = await Promise.all([getAiSources(), getResources()]);
+    sources = loadedSources;
+    resources = loadedResources;
+
+    sourceList.innerHTML = sources.length
+      ? sources.map((source) => `
+          <li>
+            <p class="small" style="font-weight:700">${escapeHtml(source.title)}</p>
+            <p class="micro muted">${escapeHtml(source.type)} · approved</p>
+          </li>`).join("")
+      : `<li class="small muted">No approved sources are published yet.</li>`;
+
+    const firstFromEach = sources.map((source) => source.answers?.[0]?.question).filter(Boolean);
+    const rest = sources.flatMap((source) => (source.answers || []).slice(1).map((answer) => answer.question));
+    const questions = [...firstFromEach, ...rest].slice(0, 5);
+    suggestions.innerHTML = questions.map((question) => `
+      <button class="pill" type="button" data-question="${escapeHtml(question)}" style="cursor:pointer; background:#fff">${escapeHtml(question)}</button>`).join("");
+    suggestions.querySelectorAll("[data-question]").forEach((button) => {
+      button.addEventListener("click", () => ask(button.dataset.question));
+    });
+
+    const consents = store.getConsents();
+    journalConsent.checked = Boolean(consents.aiJournalUse);
+    askSubmit.disabled = false;
+    askSubmit.textContent = "Ask";
+  } catch (error) {
+    console.error(error);
+    sourceList.innerHTML = `<li class="small muted">Sources could not load. Please refresh.</li>`;
+    askSubmit.textContent = "Sources unavailable";
+  }
+</script>
+</body>
+</html>

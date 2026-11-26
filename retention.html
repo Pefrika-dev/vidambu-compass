@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vidambu's Retention Constitution · Vidambu Compass</title>
+  <meta name="description" content="An easy-to-read Compass breakdown of memory and study habits students can apply before exams.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:68ch">
+            <p class="eyebrow">Student Compass · memory habits</p>
+            <h1 class="display" id="ret-title" style="font-size:clamp(2.2rem,5vw,3.4rem)">Vidambu's Retention Constitution</h1>
+            <p class="lede">Six short habits. Read one, do its practice, and log the proof. Retention is built by returning to the work, not by re-reading it once more.</p>
+          </div>
+          <a class="btn btn-outline" href="study-hub.html">Study hub</a>
+        </div>
+
+        <div class="note" id="ret-note">Loading the source note…</div>
+
+        <div class="grid grid-2" id="ret-list">
+          <div class="card"><p class="muted small">Loading the breakdown…</p></div>
+        </div>
+
+        <div class="card card--dark">
+          <div class="flex-between">
+            <div class="stack stack--sm" style="max-width:56ch">
+              <p class="eyebrow on-dark">Make it a plan</p>
+              <h2 class="display" style="font-size:clamp(1.7rem,3.4vw,2.3rem)">Put a date beside each habit.</h2>
+            </div>
+            <div class="cluster">
+              <a class="btn btn-primary" href="planner.html">Open the planner</a>
+              <a class="btn btn-light" href="daily.html">Today's Daily Three</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml } from "./js/compass/app.js";
+  import { getStudy } from "./js/compass/content.js";
+
+  mountChrome({ active: "retention.html" });
+
+  const titleEl = document.getElementById("ret-title");
+  const noteEl = document.getElementById("ret-note");
+  const listEl = document.getElementById("ret-list");
+
+  try {
+    const study = await getStudy();
+    const retention = study?.retention;
+    if (!retention) throw new Error("No retention guide is published.");
+    titleEl.textContent = retention.title;
+    noteEl.innerHTML = `<b>Source note.</b> ${escapeHtml(retention.note || "")}`;
+    listEl.innerHTML = (retention.articles || []).map((article) => `
+      <article class="card card--flat">
+        <h2 class="card-title" style="font-size:1.2rem">${escapeHtml(article.title)}</h2>
+        <p class="small muted" style="margin-top:.45rem">${escapeHtml(article.text)}</p>
+        <div class="note note--ok" style="margin-top:.9rem">
+          <b>Do this now.</b> ${escapeHtml(article.practice || "")}
+        </div>
+      </article>`).join("");
+  } catch (error) {
+    console.error(error);
+    noteEl.textContent = "The retention guide could not load. Please refresh.";
+    listEl.innerHTML = `<div class="card"><p class="muted small">No breakdown is available right now.</p></div>`;
+  }
+</script>
+</body>
+</html>

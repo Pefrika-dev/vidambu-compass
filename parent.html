@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parent view · Vidambu Compass</title>
+  <meta name="description" content="A consent-gated parent summary: session record, completed milestones and mentor-approved progress summaries. Private journals and circles are never shown.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading the consented summary…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate, ringSvg,
+  } from "./js/compass/app.js";
+  import { getEvents } from "./js/compass/content.js";
+
+  mountChrome({ active: "parent.html" });
+  const user = requireAuth(["parent"]);
+  const app = document.getElementById("app");
+
+  async function render() {
+    const record = getStudentRecord();
+    let events = [];
+    try {
+      events = await getEvents();
+    } catch (error) {
+      console.error(error);
+    }
+
+    if (!record.program) {
+      app.innerHTML = `
+        <div class="stack stack--lg">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Parent / guardian view</p>
+            <h1 class="display">No plan to summarise yet.</h1>
+            <p class="lede">Once the student completes the Clarity Assessment, consented progress will appear here.</p>
+          </div>
+          <div class="note">Nothing is shown until the student has a plan <b>and</b> has enabled the parent summary consent.</div>
+        </div>`;
+      return;
+    }
+
+    if (!record.consents.parentSummary) {
+      app.innerHTML = `
+        <div class="stack stack--lg">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Parent / guardian view</p>
+            <h1 class="display">No summary has been shared.</h1>
+            <p class="lede">The student has not enabled the parent / guardian summary. This is their choice, and it can be changed at any time from their profile.</p>
+          </div>
+          <div class="card card--gold">
+            <h2 class="card-title">What would be shared with consent</h2>
+            <ul class="stack stack--sm small" style="margin-top:.7rem; list-style:disc; padding-left:1.2rem">
+              <li>Session record and completed milestones.</li>
+              <li>Mentor-approved progress summaries.</li>
+              <li>Overall progress against the plan.</li>
+            </ul>
+            <p class="small muted" style="margin-top:.8rem">Private journals, circle notes and sensitive reflections are never included, even when the summary is enabled.</p>
+          </div>
+          <div class="note">In this local demo, the student can enable sharing in <a href="profile.html">Profile → Consent</a>.</div>
+        </div>`;
+      return;
+    }
+
+    const stats = progressStats(record.program, record.completions);
+    const studentName = record.profile?.name || "the student";
+    const bookings = record.bookings
+      .map((booking) => ({ ...booking, event: events.find((event) => event.id === booking.eventId) }))
+      .filter((booking) => booking.event);
+    const completedWeeks = record.program.weeks.filter((week) =>
+      week.actions.every((action) => record.completions[action.id])
+    );
+    const approvedFeedback = record.feedback.filter((item) => item.approveMilestone);
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Parent / guardian view · consented</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">${escapeHtml(studentName)}’s progress.</h1>
+            <p class="lede">Only the summary the student consented to share. Journals, circle notes and raw evidence stay private.</p>
+          </div>
+          <span class="badge badge--ok">Consent enabled</span>
+        </div>
+
+        <div class="grid grid-4">
+          <div class="card">
+            <div class="flex-between">
+              <div>
+                <p class="stat-label">Progress</p>
+                <p class="stat-value">${stats.percent}%</p>
+                <p class="micro muted">${stats.done}/${stats.total} actions</p>
+              </div>
+              ${ringSvg(stats.percent, { size: 78, stroke: 7 })}
+            </div>
+          </div>
+          <div class="card">
+            <p class="stat-label">Current week</p>
+            <p class="stat-value">${stats.currentWeek}<span class="muted" style="font-size:1.1rem"> / 12</span></p>
+            <p class="micro muted">${escapeHtml(record.program.weeks.find((week) => week.week === stats.currentWeek)?.theme || "")}</p>
+          </div>
+          <div class="card">
+            <p class="stat-label">Weeks completed</p>
+            <p class="stat-value">${stats.weeksComplete}</p>
+            <p class="micro muted">All three actions done</p>
+          </div>
+          <div class="card">
+            <p class="stat-label">Sessions booked</p>
+            <p class="stat-value">${bookings.length}</p>
+            <p class="micro muted">Attendance is confirmed at check-in</p>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Session record</p>
+                <h2 class="card-title">Booked sessions</h2>
+              </div>
+            </div>
+            ${bookings.length ? `<div class="stack stack--sm">
+              ${bookings.map((booking) => `
+                <div class="flex-between" style="padding:.5rem 0; border-bottom:1px solid var(--line-soft)">
+                  <div>
+                    <p class="small" style="font-weight:700">${escapeHtml(booking.event.title)}</p>
+                    <p class="micro muted">${fmtDate(booking.event.date)} · ${escapeHtml(booking.event.mentor)}</p>
+                  </div>
+                  <span class="badge">${booking.event.date < new Date().toISOString().slice(0, 10) ? "Past" : "Upcoming"}</span>
+                </div>`).join("")}
+            </div>` : `<p class="small muted">No sessions booked.</p>`}
+            <p class="micro muted" style="margin-top:.7rem">This demo records bookings, not verified attendance. Production attendance is confirmed by the mentor at check-in.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Milestones</p>
+                <h2 class="card-title">Completed weeks</h2>
+              </div>
+            </div>
+            ${completedWeeks.length ? `<ul class="stack stack--sm">
+              ${completedWeeks.map((week) => `
+                <li class="flex-between" style="padding:.45rem 0; border-bottom:1px solid var(--line-soft)">
+                  <span class="small">Week ${week.week} · ${escapeHtml(week.theme)}</span>
+                  <span class="badge badge--ok">Complete</span>
+                </li>`).join("")}
+            </ul>` : `<p class="small muted">No completed weeks yet.</p>`}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Mentor-approved summaries</p>
+              <h2 class="card-title">What the mentor has verified</h2>
+            </div>
+            <span class="badge badge--gold">${approvedFeedback.length} approved</span>
+          </div>
+          ${approvedFeedback.length ? `<div class="stack">
+            ${approvedFeedback.map((item) => `
+              <div class="card card--soft card--flat">
+                <div class="flex-between">
+                  <p class="small" style="font-weight:700">Week ${item.week} · ${escapeHtml(item.mentorName)}</p>
+                  <span class="badge badge--ok">${item.rating}/5 · approved</span>
+                </div>
+                <p class="small" style="margin-top:.4rem">${escapeHtml(item.comment)}</p>
+                <p class="micro muted" style="margin-top:.3rem">${fmtDate(item.createdAt, { short: true })}</p>
+              </div>`).join("")}
+          </div>` : `<p class="small muted">No mentor-approved summaries yet. Feedback appears here only after a mentor approves a milestone.</p>`}
+        </div>
+
+        <div class="card card--soft">
+          <p class="eyebrow">Never shown in this view</p>
+          <div class="cluster" style="margin-top:.7rem">
+            <span class="pill">Private journals</span>
+            <span class="pill">Circle notes</span>
+            <span class="pill">Unshared reflections</span>
+            <span class="pill">Raw evidence files</span>
+            <span class="pill">AI conversations</span>
+          </div>
+          <p class="small muted" style="margin-top:.7rem">If you have a concern about a student’s wellbeing, speak with the mentor directly. The parent view is a summary, not surveillance.</p>
+        </div>
+      </div>`;
+  }
+
+  if (user) render();
+</script>
+</body>
+</html>

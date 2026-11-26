@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Vidambu Compass</title>
+  <meta name="description" content="Sign in to Vidambu Compass as a student, parent, mentor or administrator. This build uses clearly labelled local demo accounts.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap--narrow">
+      <div class="stack stack--lg">
+        <div class="stack stack--sm">
+          <p class="eyebrow">Access</p>
+          <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Enter the Compass.</h1>
+          <p class="lede">Choose a role to see the product from that seat. This build uses <b>local demo accounts</b> — nothing is sent to a server, and no password is required.</p>
+        </div>
+
+        <div id="session-panel" hidden></div>
+
+        <div class="card" id="auth-card">
+          <div class="stack stack--lg">
+            <div class="stack stack--sm">
+              <h2 class="card-title">Who are you signing in as?</h2>
+              <p class="small muted">Role determines what you can see and do. Production deployments use Supabase Auth with row-level security; this demo stores the session in your browser only.</p>
+            </div>
+
+            <div class="role-grid" id="role-grid" role="group" aria-label="Choose a role">
+              <button class="role-card" type="button" data-role="student" aria-pressed="false">
+                <b>Student</b>
+                <small>Assessment, plan, daily actions, evidence, growth story.</small>
+              </button>
+              <button class="role-card" type="button" data-role="parent" aria-pressed="false">
+                <b>Parent / Guardian</b>
+                <small>Only consented attendance, milestones and mentor-approved summaries.</small>
+              </button>
+              <button class="role-card" type="button" data-role="mentor" aria-pressed="false">
+                <b>Mentor</b>
+                <small>Review progress, approve milestones, leave structured feedback.</small>
+              </button>
+              <button class="role-card" type="button" data-role="admin" aria-pressed="false">
+                <b>Administrator</b>
+                <small>Programs, cohorts, resources, events, approved AI sources.</small>
+              </button>
+            </div>
+
+            <form id="auth-form" class="stack" novalidate>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="auth-name">Full name</label>
+                  <input id="auth-name" name="name" type="text" autocomplete="name" placeholder="e.g. Amani Wanjiku" required>
+                  <p class="field-error" id="name-error" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="auth-email">Email</label>
+                  <input id="auth-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+                  <p class="field-error" id="email-error" hidden></p>
+                </div>
+              </div>
+              <p class="small muted" id="role-summary" aria-live="polite">No role selected yet.</p>
+              <div class="cluster">
+                <button class="btn btn-primary" type="submit">Continue</button>
+                <button class="btn btn-outline" type="button" id="demo-btn">Continue as demo account</button>
+              </div>
+              <p class="micro muted">Demo accounts are labelled in the interface. Do not enter real sensitive information in this build.</p>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card card--soft">
+            <p class="eyebrow">What this build does</p>
+            <ul class="stack stack--sm small" style="margin-top:.6rem; list-style:disc; padding-left:1.2rem">
+              <li>Stores your progress in this browser only.</li>
+              <li>Lets you export or delete everything from your profile.</li>
+              <li>Never simulates a successful payment.</li>
+            </ul>
+          </div>
+          <div class="card card--soft">
+            <p class="eyebrow">What is not connected yet</p>
+            <ul class="stack stack--sm small" style="margin-top:.6rem; list-style:disc; padding-left:1.2rem">
+              <li>Supabase authentication, database and storage.</li>
+              <li>Vector search for the approved knowledge library.</li>
+              <li>M-Pesa credentials and a payment provider.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, getSession, signIn, signOut, ROLE_HOME, ROLE_LABEL } from "./js/compass/app.js";
+
+  mountChrome({ active: "auth.html" });
+
+  const params = new URLSearchParams(location.search);
+  const requestedRole = ["student", "parent", "mentor", "admin"].includes(params.get("role")) ? params.get("role") : null;
+  const nextUrl = params.get("next");
+
+  const form = document.getElementById("auth-form");
+  const nameInput = document.getElementById("auth-name");
+  const emailInput = document.getElementById("auth-email");
+  const nameError = document.getElementById("name-error");
+  const emailError = document.getElementById("email-error");
+  const roleSummary = document.getElementById("role-summary");
+  const roleGrid = document.getElementById("role-grid");
+  const demoBtn = document.getElementById("demo-btn");
+  const sessionPanel = document.getElementById("session-panel");
+  const authCard = document.getElementById("auth-card");
+
+  let selectedRole = requestedRole;
+
+  function renderSelectedRole() {
+    roleGrid.querySelectorAll("[data-role]").forEach((button) => {
+      const active = button.dataset.role === selectedRole;
+      button.classList.toggle("is-selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    roleSummary.textContent = selectedRole
+      ? `Signing in as: ${ROLE_LABEL[selectedRole]}.`
+      : "No role selected yet.";
+  }
+
+  roleGrid.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-role]");
+    if (!button) return;
+    selectedRole = button.dataset.role;
+    renderSelectedRole();
+  });
+
+  function destination(role) {
+    if (nextUrl && nextUrl.endsWith(".html")) return nextUrl;
+    return ROLE_HOME[role] || "index.html";
+  }
+
+  function showError(element, message) {
+    element.textContent = message;
+    element.hidden = false;
+  }
+
+  function clearErrors() {
+    nameError.hidden = true;
+    emailError.hidden = true;
+    nameInput.removeAttribute("aria-invalid");
+    emailInput.removeAttribute("aria-invalid");
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    clearErrors();
+    let valid = true;
+    if (nameInput.value.trim().length < 2) {
+      showError(nameError, "Enter your full name (at least two characters).");
+      nameInput.setAttribute("aria-invalid", "true");
+      valid = false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim())) {
+      showError(emailError, "Enter a valid email address.");
+      emailInput.setAttribute("aria-invalid", "true");
+      valid = false;
+    }
+    if (!selectedRole) {
+      roleSummary.textContent = "Choose a role before continuing.";
+      valid = false;
+    }
+    if (!valid) return;
+    signIn({
+      role: selectedRole,
+      name: nameInput.value.trim(),
+      email: emailInput.value.trim(),
+      demo: false,
+    });
+    location.href = destination(selectedRole);
+  });
+
+  demoBtn.addEventListener("click", () => {
+    const role = selectedRole || "student";
+    const names = {
+      student: "Amani Demo",
+      parent: "Parent Demo",
+      mentor: "Sam Vidambu (Demo)",
+      admin: "Admin Demo",
+    };
+    signIn({ role, name: names[role], email: `${role}@demo.vidambucompass.local`, demo: true });
+    location.href = destination(role);
+  });
+
+  const session = getSession();
+  if (session) {
+    authCard.hidden = true;
+    sessionPanel.hidden = false;
+    sessionPanel.innerHTML = `
+      <div class="card card--gold">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Signed in</p>
+            <h2 class="card-title">${session.name}</h2>
+            <p class="small muted">${ROLE_LABEL[session.role] || session.role} · ${session.email}${session.demo ? " · demo account" : ""}</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-primary" href="${destination(session.role)}">Continue</a>
+            <button class="btn btn-outline" type="button" id="switch-account">Use another account</button>
+          </div>
+        </div>
+      </div>`;
+    document.getElementById("switch-account").addEventListener("click", () => {
+      signOut();
+    });
+  }
+
+  renderSelectedRole();
+</script>
+</body>
+</html>

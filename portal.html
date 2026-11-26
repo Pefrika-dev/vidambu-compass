@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parent &amp; principal portal · Vidambu Compass</title>
+  <meta name="description" content="For school heads and parents: leadership track record, CBE guidance and impact figures that are published only when verified.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:70ch">
+            <p class="eyebrow">Parent &amp; principal portal</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Evidence before invitation.</h1>
+            <p class="lede">School heads and parents fund sessions because they can see a method and a record. This portal shows the practice, the guidance and only the impact data that has been verified.</p>
+          </div>
+          <a class="btn btn-primary" href="booking.html">Book a session</a>
+        </div>
+
+        <div class="grid grid-2" style="gap:3rem; align-items:start">
+          <div class="stack">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Leadership &amp; KESSHA track record</p>
+              <h2 class="display" style="font-size:clamp(1.9rem,4vw,2.7rem)">Trusted with teachers, not only students.</h2>
+              <p class="lede">Sam's work extends beyond the classroom: he trains teachers and school principals, including speaking at Kenya Secondary Schools Heads Association conferences.</p>
+            </div>
+            <div class="stack stack--sm" id="portal-career">
+              <div class="card"><p class="muted small">Loading roles…</p></div>
+            </div>
+            <div class="card card--soft">
+              <p class="small muted">These are published biographical details, not verified counts of engagements. For a school-specific reference, ask directly when booking.</p>
+              <p style="margin-top:.7rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="about.html">Read the full biography →</a></p>
+            </div>
+          </div>
+
+          <div class="stack">
+            <div class="card card--gold">
+              <p class="eyebrow">CBE &amp; transition</p>
+              <h2 class="card-title" style="margin:.5rem 0 .6rem">Guide students through competency-based learning.</h2>
+              <p class="small muted">A dedicated guide covers understanding outcomes, applying knowledge, collecting evidence and planning the next step after school.</p>
+              <div class="cluster" style="margin-top:.9rem">
+                <a class="btn btn-outline btn-sm" href="cbe.html">Open CBE guidance</a>
+                <a class="btn btn-outline btn-sm" href="resources.html">Resource library</a>
+              </div>
+            </div>
+            <div class="card">
+              <p class="eyebrow">What a school session covers</p>
+              <ul class="stack stack--sm small" style="margin-top:.6rem; list-style:disc; padding-left:1.1rem">
+                <li>Study habits and reading culture.</li>
+                <li>Content mastery, retention and delivery.</li>
+                <li>Revision technique and working timetables.</li>
+                <li>Target setting and candidate mindset.</li>
+              </ul>
+              <p class="micro muted" style="margin-top:.8rem">Topics come from Sam's published profile. Session content is agreed at booking.</p>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="stack stack--sm" style="max-width:70ch">
+          <p class="eyebrow">Impact dashboard</p>
+          <h2 class="display" style="font-size:clamp(1.9rem,4vw,2.7rem)">Numbers only when they can be sourced.</h2>
+          <p class="lede">Public sources give conflicting school counts. Nothing is published here until an administrator enters a figure with a source and date.</p>
+        </div>
+
+        <div class="grid grid-4" id="impact-cards" aria-live="polite">
+          <div class="card"><p class="muted small">Loading impact data…</p></div>
+        </div>
+
+        <div class="grid grid-2" style="gap:2rem; align-items:start; margin-top:.4rem">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Verification</p>
+                <h3 class="card-title">Source &amp; date</h3>
+              </div>
+              <span class="badge badge--warn" id="impact-status">Not published</span>
+            </div>
+            <p class="small muted" id="impact-source">No source has been recorded.</p>
+            <p class="micro muted" id="impact-updated" style="margin-top:.5rem">No update date.</p>
+            <p class="micro muted" style="margin-top:1rem">Administrators can enter verified figures and consented stories in Admin → Impact. Student-level progress never feeds these counters.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Stories</p>
+                <h3 class="card-title">School &amp; student examples</h3>
+              </div>
+              <span class="badge" id="story-count">0</span>
+            </div>
+            <div class="stack stack--sm" id="impact-stories" style="margin-top:.6rem">
+              <p class="small muted">No consented story has been published.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card card--dark">
+          <div class="flex-between">
+            <div class="stack stack--sm" style="max-width:58ch">
+              <p class="eyebrow on-dark">Invite a conversation</p>
+              <h2 class="display" style="font-size:clamp(1.7rem,3.4vw,2.3rem)">Bring the method to your school or home.</h2>
+            </div>
+            <div class="cluster">
+              <a class="btn btn-primary" href="booking.html">Start a booking</a>
+              <a class="btn btn-light" href="store.html">Study materials</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml, fmtDate } from "./js/compass/app.js";
+  import { getSam, getImpact } from "./js/compass/content.js";
+
+  mountChrome({ active: "portal.html" });
+
+  const careerEl = document.getElementById("portal-career");
+  const cardsEl = document.getElementById("impact-cards");
+  const statusEl = document.getElementById("impact-status");
+  const sourceEl = document.getElementById("impact-source");
+  const updatedEl = document.getElementById("impact-updated");
+  const storiesEl = document.getElementById("impact-stories");
+  const storyCountEl = document.getElementById("story-count");
+
+  const metric = (label, value) => `
+    <div class="card">
+      <p class="stat-label">${escapeHtml(label)}</p>
+      <p class="stat-value">${value === null || value === undefined || value === "" ? "—" : escapeHtml(String(value))}</p>
+      <p class="micro muted">${value === null || value === undefined || value === "" ? "Awaiting verified data" : "Administrator-published"}</p>
+    </div>`;
+
+  try {
+    const [sam, impact] = await Promise.all([getSam(), getImpact()]);
+    careerEl.innerHTML = (sam?.career || []).map((item) => `
+      <article class="card card--flat">
+        <div class="flex-between">
+          <div>
+            <p class="small" style="font-weight:700">${escapeHtml(item.organisation)}</p>
+            <p class="micro muted">${escapeHtml(item.role)}</p>
+          </div>
+          <span class="badge badge--gold">Role</span>
+        </div>
+        <p class="small muted" style="margin-top:.5rem">${escapeHtml(item.text)}</p>
+      </article>`).join("");
+
+    cardsEl.innerHTML = [
+      metric("Schools reached", impact?.schools),
+      metric("Counties covered", impact?.counties),
+      metric("Students mentored", impact?.students),
+    ].join("");
+
+    const published = Boolean(impact?.verified && impact.schools && impact.counties && impact.students && impact.source && impact.updatedAt);
+    statusEl.textContent = published ? "Published" : "Not published";
+    statusEl.className = `badge ${published ? "badge--ok" : "badge--warn"}`;
+    sourceEl.textContent = impact?.source ? `Source: ${impact.source}` : "No source has been recorded.";
+    updatedEl.textContent = impact?.updatedAt ? `Last updated ${fmtDate(impact.updatedAt)}` : "No update date.";
+
+    const stories = impact?.stories || [];
+    storyCountEl.textContent = String(stories.length);
+    storiesEl.innerHTML = stories.length ? stories.map((story) => `
+      <article class="card card--soft card--flat">
+        <p class="small" style="font-weight:700">${escapeHtml(story.title)}</p>
+        <p class="small muted" style="margin-top:.3rem">${escapeHtml(story.detail)}</p>
+        <p class="micro muted" style="margin-top:.5rem">${escapeHtml(story.source || "Source not recorded")} · consent recorded</p>
+      </article>`).join("") : `<p class="small muted">No consented story has been published.</p>`;
+  } catch (error) {
+    console.error(error);
+    cardsEl.innerHTML = `<div class="card"><p class="muted small">Impact data could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

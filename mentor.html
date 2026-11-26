@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mentor desk · Vidambu Compass</title>
+  <meta name="description" content="Review student progress, verify milestones and leave structured mentor feedback that changes the next step.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading the mentor desk…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate,
+    addFeedback, applyFeedbackToProgram, seedSampleData, toast,
+  } from "./js/compass/app.js";
+
+  mountChrome({ active: "mentor.html" });
+  const user = requireAuth(["mentor"]);
+  const app = document.getElementById("app");
+
+  function render() {
+    const record = getStudentRecord();
+    if (!record.program) {
+      app.innerHTML = `
+        <div class="stack stack--lg">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Mentor desk</p>
+            <h1 class="display">No student plan to review yet.</h1>
+            <p class="lede">Once a student completes the assessment, their progress and evidence appear here for review.</p>
+          </div>
+          <div class="card">
+            <p class="small muted">For a quick review of the mentor flow, you can load clearly labelled sample student data on this device.</p>
+            <button class="btn btn-outline" type="button" id="seed-sample" style="margin-top:.8rem">Load sample student data</button>
+          </div>
+        </div>`;
+      document.getElementById("seed-sample").addEventListener("click", async () => {
+        await seedSampleData();
+        toast("Sample student data loaded.", "ok");
+        render();
+      });
+      return;
+    }
+
+    const stats = progressStats(record.program, record.completions);
+    const studentName = record.profile?.name || "Student";
+    const sharedReflections = record.consents.shareReflectionsWithMentor
+      ? record.reflections.filter((item) => item.shareWithMentor)
+      : [];
+    const feedback = [...record.feedback].sort((a, b) => b.week - a.week);
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Mentor desk</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Review the work, change the next step.</h1>
+            <p class="lede">Structured feedback beats vague encouragement. Approve a milestone only when the evidence supports it.</p>
+          </div>
+          <span class="badge badge--gold">Mentor · ${escapeHtml(user.name)}</span>
+        </div>
+
+        <div class="card card--dark">
+          <div class="grid grid-2" style="align-items:center">
+            <div class="stack stack--sm">
+              <p class="eyebrow on-dark">Student</p>
+              <h2 class="display" style="font-size:1.9rem">${escapeHtml(studentName)}</h2>
+              <p class="small" style="color:rgba(246,240,228,.72)">Week ${stats.currentWeek} of 12 · ${stats.percent}% complete · ${stats.weeksComplete} weeks finished</p>
+              <p class="micro" style="color:rgba(246,240,228,.5)">${escapeHtml(record.blueprint.recommendedPath.title)}</p>
+            </div>
+            <div class="stack stack--sm">
+              <div class="flex-between"><span class="small" style="color:rgba(246,240,228,.75)">Actions completed</span><span class="mono" style="color:var(--gold-2)">${stats.done}/${stats.total}</span></div>
+              <div class="bar bar--dark"><span style="width:${stats.percent}%"></span></div>
+              <div class="flex-between" style="margin-top:.4rem"><span class="small" style="color:rgba(246,240,228,.75)">Evidence items</span><span class="mono" style="color:var(--gold-2)">${record.evidence.length}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack stack--lg">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Evidence submitted for review</p>
+                  <h2 class="card-title">What the student produced</h2>
+                </div>
+                <span class="badge">${record.evidence.length} items</span>
+              </div>
+              ${record.evidence.length ? `<div class="stack stack--sm">
+                ${record.evidence.slice().reverse().map((item) => `
+                  <div class="card card--soft card--flat">
+                    <div class="flex-between">
+                      <p class="small" style="font-weight:700">${escapeHtml(item.title)}</p>
+                      <span class="badge">${escapeHtml(item.type)}</span>
+                    </div>
+                    ${item.note ? `<p class="small muted" style="margin-top:.3rem">${escapeHtml(item.note)}</p>` : ""}
+                    <p class="micro muted" style="margin-top:.3rem">Week ${item.week} · ${fmtDate(item.createdAt, { short: true })}${item.fileName ? ` · ${escapeHtml(item.fileName)}` : ""}</p>
+                  </div>`).join("")}
+              </div>` : `<p class="small muted">No evidence submitted yet.</p>`}
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Shared reflections</p>
+                  <h2 class="card-title">Only what was explicitly shared</h2>
+                </div>
+                <span class="badge ${record.consents.shareReflectionsWithMentor ? "badge--ok" : "badge--warn"}">${record.consents.shareReflectionsWithMentor ? "Access on" : "Access off"}</span>
+              </div>
+              ${!record.consents.shareReflectionsWithMentor
+                ? `<p class="small muted">The student has not enabled mentor reflection access. You can review progress and evidence, but not journals.</p>`
+                : sharedReflections.length
+                  ? `<div class="stack stack--sm">
+                      ${sharedReflections.slice().reverse().map((item) => `
+                        <div>
+                          <p class="small" style="font-weight:700">Week ${item.week} · ${fmtDate(item.createdAt, { short: true })}${item.difficulty ? ` · self-rated difficulty ${item.difficulty}/5` : ""}</p>
+                          <p class="small muted" style="margin-top:.2rem; white-space:pre-line">${escapeHtml(item.text)}</p>
+                        </div>`).join("")}
+                    </div>`
+                  : `<p class="small muted">Access is on, but the student has not marked any reflection as shared.</p>`}
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Structured feedback</p>
+                  <h2 class="card-title">Leave a review</h2>
+                </div>
+              </div>
+              <form id="feedback-form" class="stack">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="feedback-week">Week</label>
+                    <select id="feedback-week" required>
+                      ${record.program.weeks.map((week) => `<option value="${week.week}" ${week.week === stats.currentWeek ? "selected" : ""}>Week ${week.week} · ${escapeHtml(week.theme)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="feedback-rating">Rating (1–5)</label>
+                    <select id="feedback-rating" required>
+                      <option value="5">5 · Excellent</option>
+                      <option value="4">4 · Strong</option>
+                      <option value="3" selected>3 · On track</option>
+                      <option value="2">2 · Needs support</option>
+                      <option value="1">1 · At risk</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="feedback-adjustment">Adjust next cycle</label>
+                    <p class="hint">Changes apply to the following week’s actions, not to work already completed.</p>
+                    <select id="feedback-adjustment">
+                      <option value="keep">Keep the same depth</option>
+                      <option value="increase">Increase depth</option>
+                      <option value="decrease">Reduce load</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="feedback-depth">Depth action (if increasing)</label>
+                    <input id="feedback-depth" type="text" maxlength="160" placeholder="e.g. Add one timed practice paper">
+                  </div>
+                  <div class="field span-2">
+                    <label for="feedback-comment">Feedback</label>
+                    <textarea id="feedback-comment" rows="4" maxlength="800" placeholder="What improved? What should change? What is the next concrete step?" required></textarea>
+                  </div>
+                </div>
+                <label class="checkline">
+                  <input type="checkbox" id="feedback-approve">
+                  <span><b>Approve this milestone.</b> Approved summaries can appear in the consented parent view.</span>
+                </label>
+                <div><button class="btn btn-primary" type="submit">Save feedback</button></div>
+              </form>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--gold">
+              <p class="eyebrow">Feedback history</p>
+              ${feedback.length ? `<div class="stack stack--sm" style="margin-top:.7rem">
+                ${feedback.map((item) => `
+                  <div>
+                    <div class="flex-between">
+                      <p class="small" style="font-weight:700">Week ${item.week}</p>
+                      <span class="badge badge--ok">${item.rating}/5</span>
+                    </div>
+                    <p class="small muted" style="margin-top:.2rem">${escapeHtml(item.comment)}</p>
+                    ${item.depth ? `<p class="micro muted" style="margin-top:.2rem">Depth action: ${escapeHtml(item.depth)}</p>` : ""}
+                    <p class="micro muted" style="margin-top:.2rem">${item.adjustment === "increase" ? "Depth increased" : item.adjustment === "decrease" ? "Load reduced" : "Depth kept"}${item.approveMilestone ? " · milestone approved" : ""}</p>
+                  </div>`).join("")}
+              </div>` : `<p class="small muted" style="margin-top:.6rem">No feedback yet.</p>`}
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Privacy reminder</p>
+              <p class="small muted" style="margin-top:.5rem">You can see evidence submitted for review and reflections the student marked as shared. Private journals, circle notes and AI conversations are out of scope.</p>
+            </div>
+          </aside>
+        </div>
+      </div>`;
+
+    const depthField = document.getElementById("feedback-depth");
+    document.getElementById("feedback-adjustment").addEventListener("change", (event) => {
+      depthField.disabled = event.target.value !== "increase";
+    });
+    depthField.disabled = true;
+
+    document.getElementById("feedback-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const comment = document.getElementById("feedback-comment").value.trim();
+      if (!comment) {
+        toast("Write feedback before saving.", "danger");
+        return;
+      }
+      const feedback = addFeedback({
+        week: Number(document.getElementById("feedback-week").value),
+        rating: Number(document.getElementById("feedback-rating").value),
+        comment,
+        adjustment: document.getElementById("feedback-adjustment").value,
+        depth: depthField.value.trim(),
+        approveMilestone: document.getElementById("feedback-approve").checked,
+        mentorName: user.name,
+      });
+      const adapted = applyFeedbackToProgram(feedback);
+      toast(
+        adapted
+          ? "Feedback saved and the next cycle was adjusted."
+          : "Feedback saved. The student’s next step will reflect it.",
+        "ok"
+      );
+      render();
+    });
+  }
+
+  if (user) render();
+</script>
+</body>
+</html>

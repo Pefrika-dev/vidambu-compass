@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events &amp; sessions · Vidambu Compass</title>
+  <meta name="description" content="Upcoming mentor sessions and workshops, with calendar reminders, booking history and a clearly marked payment integration status.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Events &amp; sessions</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Show up, then follow through.</h1>
+            <p class="lede">Group check-ins, workshops and mentor sessions. Book a seat, add the date to your calendar, and keep a record of attendance.</p>
+          </div>
+          <a class="btn btn-outline" href="resources.html">Resource downloads</a>
+        </div>
+
+        <div class="note">
+          <b>Booking is local in this demo.</b> Seats are not reserved on a server. Calendar reminders are real `.ics` files you can import into your calendar.
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack stack--lg">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Upcoming</p>
+              <div class="stack" id="event-list"><div class="card"><p class="muted small">Loading events…</p></div></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Your record</p>
+                  <h2 class="card-title">Attendance history</h2>
+                </div>
+                <span class="badge" id="booking-count">0 booked</span>
+              </div>
+              <div id="booking-history"><p class="muted small">No bookings yet.</p></div>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card">
+              <p class="eyebrow">M-Pesa payments</p>
+              <h3 class="card-title" style="font-size:1.15rem; margin-top:.4rem">Not configured</h3>
+              <p class="small muted" style="margin-top:.4rem">This build does <b>not</b> simulate a successful payment. When server-side M-Pesa credentials and a callback URL are configured, a real checkout will appear here.</p>
+              <button class="btn btn-outline btn-sm" type="button" disabled style="margin-top:.8rem">Pay with M-Pesa</button>
+              <p class="micro muted" style="margin-top:.6rem">Required configuration: consumer key, consumer secret, passkey, shortcode and callback URL.</p>
+            </div>
+
+            <div class="card card--gold">
+              <p class="eyebrow">Reminders</p>
+              <p class="small" style="margin-top:.5rem">Use “Add to calendar” on any event to download an `.ics` reminder. It works offline once imported.</p>
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Downloads</p>
+              <p class="small muted" style="margin-top:.5rem">Session worksheets live in the resource library. Files appear only after approval.</p>
+              <a class="btn btn-outline btn-sm" href="resources.html" style="margin-top:.7rem">Open library</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, getSession, escapeHtml, fmtDate, toggleBooking, downloadFile, icsForEvent, toast,
+  } from "./js/compass/app.js";
+  import { getEvents } from "./js/compass/content.js";
+  import { store } from "./js/compass/store.js";
+
+  mountChrome({ active: "events.html" });
+
+  const user = getSession();
+  const list = document.getElementById("event-list");
+  const history = document.getElementById("booking-history");
+  const count = document.getElementById("booking-count");
+  let events = [];
+
+  function today() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  function render() {
+    const bookings = store.getBookings().items;
+    const bookedIds = new Set(bookings.map((item) => item.eventId));
+    const upcoming = events.filter((event) => event.date >= today());
+    const past = events.filter((event) => event.date < today());
+
+    count.textContent = `${bookings.length} booked`;
+
+    const card = (event) => {
+      const booked = bookedIds.has(event.id);
+      return `
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <span class="badge badge--gold">${escapeHtml(event.type)}</span>
+              <h2 class="card-title" style="margin-top:.5rem">${escapeHtml(event.title)}</h2>
+            </div>
+            ${booked ? `<span class="badge badge--ok">Booked</span>` : `<span class="badge">${event.capacity} seats</span>`}
+          </div>
+          <p class="small muted">${escapeHtml(event.description)}</p>
+          <div class="cluster" style="margin-top:.7rem">
+            <span class="pill">${fmtDate(event.date)}</span>
+            <span class="pill">${escapeHtml(event.mentor)}</span>
+            <span class="pill">${event.mode === "online" ? "Online" : "In person"}</span>
+          </div>
+          <div class="cluster" style="margin-top:1rem">
+            ${user?.role === "student"
+              ? `<button class="btn ${booked ? "btn-outline" : "btn-primary"} btn-sm" type="button" data-book="${event.id}">${booked ? "Cancel booking" : "Book a seat"}</button>`
+              : `<a class="btn btn-primary btn-sm" href="auth.html?role=student&next=events.html">Sign in to book</a>`}
+            <button class="btn btn-outline btn-sm" type="button" data-ics="${event.id}">Add to calendar</button>
+          </div>
+        </article>`;
+    };
+
+    list.innerHTML = upcoming.length
+      ? upcoming.map(card).join("")
+      : `<div class="empty"><p class="muted">No upcoming sessions are published yet.</p></div>`;
+
+    if (past.length) {
+      list.insertAdjacentHTML("beforeend", `<p class="eyebrow" style="margin-top:1rem">Past sessions</p>${past.map(card).join("")}`);
+    }
+
+    history.innerHTML = bookings.length
+      ? `<div class="stack stack--sm">${bookings.map((booking) => {
+          const event = events.find((item) => item.id === booking.eventId);
+          return `<div class="flex-between" style="padding:.5rem 0; border-bottom:1px solid var(--line-soft)">
+            <div>
+              <p class="small" style="font-weight:700">${event ? escapeHtml(event.title) : booking.eventId}</p>
+              <p class="micro muted">${event ? fmtDate(event.date) : "—"} · booked ${fmtDate(booking.bookedAt, { short: true })}</p>
+            </div>
+            <span class="badge badge--ok">Booked</span>
+          </div>`;
+        }).join("")}</div>`
+      : `<p class="muted small">No bookings yet.</p>`;
+
+    list.querySelectorAll("[data-book]").forEach((button) => {
+      button.addEventListener("click", () => {
+        toggleBooking(button.dataset.book);
+        const stillBooked = store.getBookings().items.some((item) => item.eventId === button.dataset.book);
+        toast(stillBooked ? "Seat booked in this demo." : "Booking cancelled.", "ok");
+        render();
+      });
+    });
+
+    list.querySelectorAll("[data-ics]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const event = events.find((item) => item.id === button.dataset.ics);
+        if (!event) return;
+        downloadFile(`${event.id}.ics`, icsForEvent(event), "text/calendar");
+        toast("Calendar reminder downloaded.", "ok");
+      });
+    });
+  }
+
+  try {
+    events = await getEvents();
+    render();
+  } catch (error) {
+    console.error(error);
+    list.innerHTML = `<div class="card"><p class="muted small">Events could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

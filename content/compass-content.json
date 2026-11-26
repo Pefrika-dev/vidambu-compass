@@ -1,0 +1,394 @@
+{
+  "product": {
+    "name": "Vidambu Compass",
+    "tagline": "Know your direction. Follow your plan. Prove your progress.",
+    "promise": "An mentorship operating system that turns students’ goals into measurable 90-day transformations.",
+    "mentor": {
+      "name": "Sam Vidambu",
+      "role": "Kenyan academic mentor, strategist, author and motivational speaker"
+    }
+  },
+  "sam": {
+    "name": "Sam Vidambu",
+    "headline": "Kenyan academic mentor, strategist, author and motivational speaker.",
+    "intro": "Sam Vidambu is best known for running student mentorship and exam preparation programs across thousands of high schools in Kenya. Vidambu Compass is the operating system built around that practice: it turns a student's goal into a plan, daily actions and evidence a mentor can verify.",
+    "career": [
+      {
+        "organisation": "Global Student Mentorship Center",
+        "role": "President",
+        "text": "A youth-based organization delivering academic mentorship programs to secondary schools."
+      },
+      {
+        "organisation": "Ambigen Ltd",
+        "role": "Founding Director and CEO",
+        "text": "He transitioned from a career in accounting into full-time mentorship and public speaking."
+      },
+      {
+        "organisation": "Educator training",
+        "role": "Teacher and principal training",
+        "text": "He regularly trains teachers and school principals, including speaking at Kenya Secondary Schools Heads Association (KESSHA) conferences."
+      }
+    ],
+    "programs": [
+      {
+        "name": "School & home visits",
+        "text": "Daily talks in schools and private homes focusing on study habits, reading culture, content retention and Competency-Based Education (CBE) programs."
+      },
+      {
+        "name": "Exam preparation",
+        "text": "Candidate mentorship sessions covering intensive revision tactics, target setting and subject-specific strategies through frameworks he calls “Vidambu's Retention Constitution” and “Vidambu's Master Class”."
+      },
+      {
+        "name": "Holiday programs",
+        "text": "Individualized physical mentorship sessions for students during school holidays."
+      }
+    ],
+    "online": [
+      { "channel": "Official website", "detail": "Sir Sam Vidambu — official profile archive. The site is currently unavailable, so no live link is published.", "url": null },
+      { "channel": "YouTube", "detail": "@samvidambu — long-form talks and short clips on academic mentorship.", "url": "https://www.youtube.com/@samvidambu" },
+      { "channel": "TikTok", "detail": "@samvidambu — short motivational and parenting advice clips.", "url": "https://www.tiktok.com/@samvidambu" },
+      { "channel": "Facebook", "detail": "Public posts on study habits, content retention and holiday mentorship.", "url": "https://www.facebook.com/100050230910556" }
+    ],
+    "contact": {
+      "label": "Booking & inquiries",
+      "phones": [
+        { "display": "0743 480 435", "tel": "+254743480435", "whatsapp": "https://wa.me/254743480435" },
+        { "display": "0780 482 552", "tel": "+254780482552", "whatsapp": "https://wa.me/254780482552" }
+      ],
+      "email": "info@sirsamvidambu.com",
+      "note": "Parents and school administrators reach Sam directly by phone or WhatsApp."
+    }
+  },
+  "method": {
+    "promise": "Know your direction. Follow your plan. Prove your progress.",
+    "pillars": [
+      {
+        "id": "clarity",
+        "title": "Clarity",
+        "text": "Direction is designed before discipline is attempted."
+      },
+      {
+        "id": "plan",
+        "title": "Plan",
+        "text": "Every action traces back to a goal that matters."
+      },
+      {
+        "id": "proof",
+        "title": "Proof",
+        "text": "Progress is shown in evidence, not affirmations."
+      }
+    ],
+    "pipeline": [
+      "Clarity Assessment",
+      "Student Blueprint",
+      "12-week Ascension Path",
+      "Daily Three",
+      "Growth Story"
+    ]
+  },
+  "assessment": {
+    "title": "Clarity Assessment",
+    "minutes": 7,
+    "areas": [
+      {
+        "id": "academic",
+        "label": "Academic goals and challenges",
+        "questions": [
+          { "id": "goalType", "label": "What is your primary academic goal?", "type": "select", "options": ["National exam preparation", "School exam success", "University admission", "Subject mastery", "Other"] },
+          { "id": "goalTarget", "label": "Which exam or target are you preparing for?", "type": "text", "placeholder": "e.g. KCSE, final year project" },
+          { "id": "academicChallenge", "label": "What holds you back at school?", "type": "multiselect", "options": ["Time", "Motivation", "Confidence", "Focus", "Distractions", "Unclear direction"] }
+        ]
+      },
+      {
+        "id": "habits",
+        "label": "Study habits and time management",
+        "questions": [
+          { "id": "habitBaseline", "label": "How would you describe your current study habit?", "type": "select", "options": ["No structure", "A little structure", "Mostly consistent"] },
+          { "id": "weeklyStudyHours", "label": "How many hours per week do you currently study?", "type": "number", "min": 0, "max": 80 },
+          { "id": "planningMethod", "label": "How do you plan your study?", "type": "select", "options": ["No plan", "To-do list", "Calendar / schedule"] }
+        ]
+      },
+      {
+        "id": "confidence",
+        "label": "Confidence and motivation",
+        "questions": [
+          { "id": "confidence", "label": "How confident do you feel about your ability to succeed?", "type": "scale", "min": 1, "max": 5, "low": "Not confident", "high": "Very confident" },
+          { "id": "motivationSources", "label": "What keeps you motivated?", "type": "multiselect", "options": ["Family", "Teachers", "Friends", "Personal goals", "Competition", "Faith"] },
+          { "id": "motivationBlockers", "label": "What drains your motivation?", "type": "multiselect", "options": ["Fear of failure", "Perfectionism", "No feedback", "Burnout", "Lack of clarity"] }
+        ]
+      },
+      {
+        "id": "support",
+        "label": "Support systems",
+        "questions": [
+          { "id": "familySupport", "label": "Does your family / guardians support your studies?", "type": "boolean" },
+          { "id": "mentorAccess", "label": "Do you have access to a mentor or accountability partner?", "type": "boolean" },
+          { "id": "peerSupport", "label": "Do you have a study group or peer support?", "type": "boolean" }
+        ]
+      },
+      {
+        "id": "direction",
+        "label": "Interests and long-term direction",
+        "questions": [
+          { "id": "interests", "label": "What subjects or fields interest you most?", "type": "multiselect", "options": ["Science", "Mathematics", "Languages", "Commerce", "Arts", "Technology", "Medicine", "Law", "Engineering", "Business"] },
+          { "id": "longTermDirection", "label": "Where do you see yourself in one year?", "type": "select", "options": ["Further education", "University", "Employment", "Entrepreneurship", "Public service", "Undecided"] }
+        ]
+      }
+    ],
+    "baseline": {
+      "intro": "Rate your current starting position. This is self-reported, not a clinical assessment.",
+      "items": [
+        { "id": "clarity", "label": "Clarity of goal", "description": "How clear is your target?" },
+        { "id": "consistency", "label": "Consistency of study", "description": "How consistent have you been?" },
+        { "id": "confidence", "label": "Confidence", "description": "How sure are you of your ability?" },
+        { "id": "readiness", "label": "Readiness to start", "description": "How ready are you to take action today?" }
+      ]
+    }
+  },
+  "curriculum": [
+    { "week": 1, "theme": "Know your direction", "actions": ["Write the goal in one sentence with a measurable outcome.", "List the top three obstacles you expect.", "Define what 'done' looks like for this week."] },
+    { "week": 2, "theme": "Start small", "actions": ["Take the smallest useful action from your goal.", "Schedule it at the same time daily.", "Remove one distraction source for study time."] },
+    { "week": 3, "theme": "Build daily rhythm", "actions": ["Follow the Daily Three for three days straight.", "Review the plan and adjust one thing.", "Log your study hours for the week."] },
+    { "week": 4, "theme": "Focus under pressure", "actions": ["Run a focused study block with a timer.", "Do a practice retrieval before notes.", "Submit the week four reflection."] },
+    { "week": 5, "theme": "Confidence through evidence", "actions": ["Collect small proof of progress.", "Teach the concept to an imaginary student.", "Review confidence rating and update it."] },
+    { "week": 6, "theme": "Strengthen support systems", "actions": ["Tell one supporter your goal.", "Join or form a study circle.", "Schedule a mentor check-in."] },
+    { "week": 7, "theme": "Review and adjust", "actions": ["Complete the weekly check-in.", "Score the week honestly.", "Adjust the next week's plan."] },
+    { "week": 8, "theme": "Consistency compounding", "actions": ["Protect the daily rhythm.", "Add one deeper action.", "Track completed commitments."] },
+    { "week": 9, "theme": "Deep practice", "actions": ["Practice beyond current comfort zone.", "Use spaced repetition.", "Get feedback on a draft work."] },
+    { "week": 10, "theme": "Reflection and clarity", "actions": ["Write a structured reflection.", "Identify one lesson learned.", "Confirm the next milestone."] },
+    { "week": 11, "theme": "Momentum", "actions": ["Sustain the rhythm.", "Remove friction for next weeks.", "Celebrate evidence, not intensity."] },
+    { "week": 12, "theme": "Proof and next step", "actions": ["Compile the Growth Story.", "Submit final check-in.", "Set the next 90-day direction."] }
+  ],
+  "resources": [
+    { "id": "res-flashcards", "title": "Spaced repetition starter guide", "type": "article", "level": "beginner", "minutes": 6, "summary": "How to build a spaced repetition routine for exams.", "url": null },
+    { "id": "res-pomodoro", "title": "Focused study with time blocks", "type": "video", "level": "beginner", "minutes": 12, "summary": "Practical time-boxed study methods for busy students.", "url": null },
+    { "id": "res-retrieval", "title": "Retrieval practice workbook", "type": "worksheet", "level": "intermediate", "minutes": 20, "summary": "Weekly retrieval practice exercises.", "url": null },
+    { "id": "res-deepwork", "title": "Deep work for students", "type": "audio", "level": "intermediate", "minutes": 18, "summary": "Short audio on protecting deep study blocks.", "url": null },
+    { "id": "res-burnout", "title": "Managing study burnout", "type": "article", "level": "beginner", "minutes": 8, "summary": "Signs of burnout and recovery habits.", "url": null },
+    { "id": "res-exam-planner", "title": "Four-week exam revision planner", "type": "worksheet", "level": "intermediate", "minutes": 15, "summary": "A simple grid for planning revision across four weeks.", "url": null },
+    { "id": "res-sleep", "title": "Sleep and study", "type": "article", "level": "beginner", "minutes": 7, "summary": "Why sleep is part of the study system, not a reward for finishing it.", "url": null }
+  ],
+  "circles": [
+    { "id": "circle-exam", "name": "Exam Preparation Circle", "goal": "Focused exam readiness with weekly practice.", "prompts": ["What is your weakest topic?", "How will you test yourself this week?"], "challenge": "Complete one timed practice set." },
+    { "id": "circle-consistency", "name": "Academic Consistency Circle", "goal": "Build repeatable study routines.", "prompts": ["What is your daily anchor?", "What will you do after a missed day?"], "challenge": "Log seven days of study." },
+    { "id": "circle-confidence", "name": "Confidence Circle", "goal": "Turn small wins into self-belief.", "prompts": ["What evidence did you collect this week?", "What are you capable of that you have not tried?"], "challenge": "Complete a confidence-building micro-task." },
+    { "id": "circle-career", "name": "Career Direction Circle", "goal": "Turn interests into a realistic next step.", "prompts": ["What kind of work energises you?", "What is one conversation you can have this week?"], "challenge": "Interview one person working in a field you are curious about." },
+    { "id": "circle-leadership", "name": "Leadership Circle", "goal": "Practise leading a small project with accountability.", "prompts": ["What did you take responsibility for this week?", "Who did you help, and what did you learn?"], "challenge": "Lead one 15-minute study session for peers." }
+  ],
+  "events": [
+    { "id": "evt-weekly", "title": "Compass Weekly Check-in", "type": "check-in", "date": "2026-12-04", "mentor": "Sam Vidambu", "mode": "online", "capacity": 25, "status": "scheduled", "description": "Short weekly group check-in and accountability." },
+    { "id": "evt-deep", "title": "Deep Work Intensive", "type": "workshop", "date": "2026-12-18", "mentor": "Sam Vidambu", "mode": "online", "capacity": 12, "status": "scheduled", "description": "Focused deep work session with facilitation." }
+  ],
+  "aiSources": [
+    {
+      "id": "ai-sam-1",
+      "title": "Sam Vidambu — Study system principles (approved excerpt)",
+      "type": "transcript",
+      "summary": "Core principles on planning, consistency and evidence.",
+      "url": null,
+      "answers": [
+        { "id": "ai-q1", "question": "How should a student plan their studies?", "answer": "Start with a clear goal, break it into weekly actions, and review every week.", "sourceId": "ai-sam-1" },
+        { "id": "ai-q2", "question": "How important is consistency?", "answer": "Consistency beats intensity. Small daily actions compound.", "sourceId": "ai-sam-1" },
+        { "id": "ai-q3", "question": "How do you build confidence?", "answer": "Confidence grows from collected evidence of small wins.", "sourceId": "ai-sam-1" }
+      ]
+    },
+    {
+      "id": "ai-sam-2",
+      "title": "Sam Vidambu — Motivation and discipline excerpt (approved)",
+      "type": "article",
+      "summary": "Notes on motivation, discipline and self-talk.",
+      "url": null,
+      "answers": [
+        { "id": "ai-q4", "question": "What should a student do when motivation drops?", "answer": "Return to the smallest daily action and let discipline take over.", "sourceId": "ai-sam-2" },
+        { "id": "ai-q5", "question": "How should setbacks be handled?", "answer": "Log the miss, adjust the plan, continue without shame.", "sourceId": "ai-sam-2" }
+      ]
+    },
+    {
+      "id": "ai-sam-bio",
+      "title": "Sam Vidambu — official biography (approved profile)",
+      "type": "biography",
+      "summary": "Approved background on Sam Vidambu's roles, mentorship programs and contact channels.",
+      "url": null,
+      "answers": [
+        { "id": "ai-bio-1", "question": "Who is Sam Vidambu?", "answer": "Sam Vidambu is a Kenyan academic mentor, strategist, author and motivational speaker, known for student mentorship and exam preparation programs across thousands of high schools in Kenya.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-2", "question": "What is the Global Student Mentorship Center?", "answer": "Sam Vidambu is President of the Global Student Mentorship Center, a youth-based organization delivering academic mentorship programs to secondary schools.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-3", "question": "What does Sam Vidambu do at Ambigen Ltd?", "answer": "Sam Vidambu is the Founding Director and CEO of Ambigen Ltd, having moved from accounting into full-time mentorship and public speaking.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-4", "question": "Does Sam Vidambu train teachers and principals?", "answer": "Yes. Sam Vidambu regularly trains teachers and school principals, including speaking at Kenya Secondary Schools Heads Association (KESSHA) conferences.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-5", "question": "Which mentorship programs does Sam Vidambu offer?", "answer": "The programs Sam Vidambu offers are school and home visits, exam preparation sessions and holiday programs for students.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-6", "question": "What is Vidambu's Retention Constitution?", "answer": "Vidambu's Retention Constitution is part of Sam Vidambu's exam preparation framework, focused on content retention and revision tactics for candidates.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-7", "question": "How can I contact Sam Vidambu?", "answer": "Parents and school administrators contact Sam Vidambu directly by phone or WhatsApp on 0743 480 435 or 0780 482 552.", "sourceId": "ai-sam-bio" },
+        { "id": "ai-bio-8", "question": "Where can I find Sam Vidambu online?", "answer": "You can find Sam Vidambu online on his official Sir Sam Vidambu website, on TikTok at @samvidambu, and on his verified Facebook page.", "sourceId": "ai-sam-bio" }
+      ]
+    }
+  ],
+  "mentors": [
+    { "id": "mentor-1", "name": "Sam Vidambu", "specialty": "Academic strategy", "title": "Mentor", "bio": "Kenyan academic mentor, strategist, author and motivational speaker." },
+    { "id": "mentor-2", "name": "Amina W.", "specialty": "Study systems", "title": "Mentor", "bio": "Education coach specialising in routines." }
+  ],
+  "cohorts": [
+    { "id": "coh-1", "name": "Compass Cohort — Term 1", "focus": "Academic consistency", "startWeek": 1, "capacity": 30, "mentorIds": ["mentor-1"] }
+  ],
+  "study": {
+    "note": "These are Compass starter guides written around the habits taught in Sam Vidambu's mentorship practice. They are not verbatim transcripts of his programmes; replace them with his approved notes when supplied.",
+    "guides": [
+      {
+        "id": "guide-english",
+        "subject": "English",
+        "title": "English: earn marks with structure",
+        "summary": "Turn vague answers into mark-led paragraphs.",
+        "minutes": 8,
+        "steps": [
+          { "title": "Read the question first", "text": "Underline the command word — explain, discuss, compare — before you read the passage or plan your answer." },
+          { "title": "One point, one paragraph", "text": "State the point, give evidence or an example, then link it back to the question. Three tight paragraphs beat six vague ones." },
+          { "title": "Respect the marks", "text": "A two-mark question usually wants two distinct points. Match your answer length to the space and mark allocation." },
+          { "title": "Keep an error log", "text": "Spend ten minutes a day on one recurring error: agreement, tense, punctuation or spelling. Write the corrected version twice." }
+        ],
+        "checkpoint": "Write one twelve-mark answer, then score it using only the wording of the question."
+      },
+      {
+        "id": "guide-maths",
+        "subject": "Mathematics",
+        "title": "Mathematics: solve, check, repeat",
+        "summary": "A repeatable loop for topics that refuse to stick.",
+        "minutes": 9,
+        "steps": [
+          { "title": "Name the topic", "text": "Write the exact syllabus topic and the formula you are using. Do not start from a vague memory of 'that chapter'." },
+          { "title": "Solve without peeking", "text": "Attempt three problems without looking at the solution. Circle the exact step where you got stuck." },
+          { "title": "Return after 48 hours", "text": "Re-solve the same problems two days later, then again after seven days. Retrieval is the study, not re-reading." },
+          { "title": "Show working", "text": "Write given values, each step and the unit. Check whether the answer is reasonable before you move on." }
+        ],
+        "checkpoint": "Solve three unseen problems from the topic with no notes. If one fails, go back to the step you circled."
+      },
+      {
+        "id": "guide-biology",
+        "subject": "Sciences",
+        "title": "Biology: processes before lists",
+        "summary": "Make definitions and processes recallable under exam pressure.",
+        "minutes": 7,
+        "steps": [
+          { "title": "Draw the process", "text": "Turn the topic into a flow diagram from memory. Add labels only after you have tried." },
+          { "title": "Use the marking language", "text": "Answer with the correct scientific terms. A correct idea in vague wording often earns fewer marks." },
+          { "title": "Redraw diagrams", "text": "Practise labelled diagrams from memory twice a week, checking against your textbook afterwards." },
+          { "title": "Retrieve definitions", "text": "Recall five key terms daily for a week, then once a week until the exam." }
+        ],
+        "checkpoint": "Explain the process aloud in under sixty seconds without looking at your notes."
+      },
+      {
+        "id": "guide-chemistry",
+        "subject": "Sciences",
+        "title": "Chemistry: equations and observations",
+        "summary": "A practical-friendly routine for reactions and calculations.",
+        "minutes": 8,
+        "steps": [
+          { "title": "Build your own sheet", "text": "Write the equations and conditions you keep forgetting. One page, in your own handwriting." },
+          { "title": "Practise the four parts", "text": "For every practical, know the aim, procedure, observation and conclusion — plus one safety precaution." },
+          { "title": "Balance and check", "text": "Balance equations slowly, then check atoms on both sides. Rushing here loses easy marks." },
+          { "title": "Timed calculations", "text": "Do two short calculations a week under a timer and show every step." }
+        ],
+        "checkpoint": "From memory, write one balanced equation with its conditions and the observation you would see."
+      },
+      {
+        "id": "guide-physics",
+        "subject": "Sciences",
+        "title": "Physics: formula, meaning, units",
+        "summary": "Stop guessing which formula to use.",
+        "minutes": 8,
+        "steps": [
+          { "title": "Write the formula and its symbols", "text": "Before calculating, state the formula and what each symbol means in words." },
+          { "title": "Substitute with units", "text": "Put the numbers in with their units. A wrong unit is a wrong answer even when the arithmetic is right." },
+          { "title": "Use past questions by topic", "text": "Group questions by topic rather than by year, so you can see the patterns in what is asked." },
+          { "title": "Re-solve your errors", "text": "Keep an error log and re-solve each missed question after three days." }
+        ],
+        "checkpoint": "Pick one past question, state the formula before touching the numbers, and finish with a sensible unit."
+      }
+    ],
+    "retention": {
+      "title": "Vidambu's Retention Constitution",
+      "note": "This is a Compass starter breakdown of memory and study habits. It is not a verbatim copy of Sam Vidambu's programme; his approved notes can be published in Admin when available.",
+      "articles": [
+        { "id": "ret-1", "title": "1 · Retrieve before you review", "text": "Close the book and write what you remember first. Reading feels productive; retrieval is what proves you know it.", "practice": "Before opening notes, write five things you recall about today's topic." },
+        { "id": "ret-2", "title": "2 · One page per topic", "text": "Compress each topic onto one page in your own words. If you cannot fit it, you have not decided what matters.", "practice": "Make one summary page for your weakest topic this week." },
+        { "id": "ret-3", "title": "3 · Space the return", "text": "Revisit after one day, three days and seven days. The gap is what strengthens memory, not the number of re-reads.", "practice": "Schedule three review dates on your planner right now." },
+        { "id": "ret-4", "title": "4 · Teach it", "text": "Explain the idea aloud to an imaginary learner. Where you stall is exactly what you need to study next.", "practice": "Teach one concept for two minutes without notes." },
+        { "id": "ret-5", "title": "5 · Sleep on it", "text": "A short review before sleep and a quick recall after waking gives memory a second pass without a longer study day.", "practice": "Review one page tonight; recall it first thing tomorrow." },
+        { "id": "ret-6", "title": "6 · Prove it with a mark", "text": "Timed practice turns a feeling of readiness into evidence. Score it, log it, and let the result choose the next step.", "practice": "Complete one timed question and record the mark in your Growth Story." }
+      ]
+    },
+    "planner": {
+      "note": "Planning aid only. Grade bands below are illustrative and must be checked against current KNEC or KICD guidance before use for official target setting.",
+      "subjects": ["English", "Mathematics", "Biology", "Chemistry", "Physics", "Kiswahili", "History", "Geography", "Business Studies", "Agriculture", "Computer Studies", "Creative Arts"],
+      "kcse": [
+        { "grade": "A", "min": 80, "max": 100, "points": 12 },
+        { "grade": "A-", "min": 75, "max": 79, "points": 11 },
+        { "grade": "B+", "min": 70, "max": 74, "points": 10 },
+        { "grade": "B", "min": 65, "max": 69, "points": 9 },
+        { "grade": "B-", "min": 60, "max": 64, "points": 8 },
+        { "grade": "C+", "min": 55, "max": 59, "points": 7 },
+        { "grade": "C", "min": 50, "max": 54, "points": 6 },
+        { "grade": "C-", "min": 45, "max": 49, "points": 5 },
+        { "grade": "D+", "min": 40, "max": 44, "points": 4 },
+        { "grade": "D", "min": 35, "max": 39, "points": 3 },
+        { "grade": "D-", "min": 30, "max": 34, "points": 2 },
+        { "grade": "E", "min": 0, "max": 29, "points": 1 }
+      ],
+      "cbe": [
+        { "level": "EE", "label": "Exceeding Expectations", "text": "Consistently exceeds the expected competency." },
+        { "level": "ME", "label": "Meeting Expectations", "text": "Meets the expected competency." },
+        { "level": "AE", "label": "Approaching Expectations", "text": "Approaching the expected competency." },
+        { "level": "BE", "label": "Below Expectations", "text": "Needs support to reach the expected competency." }
+      ]
+    }
+  },
+  "videos": {
+    "note": "Fifteen YouTube shorts below are taken from Sam Vidambu's verified channel feed, plus one TikTok clip. Titles are shown exactly as published. Categories describe the collection, not a claim about any single clip's content; empty categories mean no verified clip has been added there yet.",
+    "channels": {
+      "youtube": "https://www.youtube.com/@samvidambu",
+      "tiktok": "https://www.tiktok.com/@samvidambu"
+    },
+    "categories": [
+      { "id": "discipline", "name": "Discipline & persistence", "description": "Clips on persistence, consistency and staying with the work." },
+      { "id": "mindset", "name": "Mindset & motivation", "description": "Short talks and reflections on attitude and direction." },
+      { "id": "exam-anxiety", "name": "Exam anxiety", "description": "Calm, practical guidance for pressure before exams." },
+      { "id": "time-management", "name": "Time management", "description": "Planning, routines and revision time." }
+    ],
+    "items": [
+      { "id": "vid-yt-01", "platform": "youtube", "videoId": "BxuQyVTFPnk", "title": "Sam Vidambu- Argue", "category": "mindset", "url": "https://www.youtube.com/shorts/BxuQyVTFPnk" },
+      { "id": "vid-yt-02", "platform": "youtube", "videoId": "M0ileB0oqZ0", "title": "Sam Vidambu- Colleagues", "category": "mindset", "url": "https://www.youtube.com/shorts/M0ileB0oqZ0" },
+      { "id": "vid-yt-03", "platform": "youtube", "videoId": "Yap1SFH2DoQ", "title": "Sam Vidambu- Family Members", "category": "mindset", "url": "https://www.youtube.com/shorts/Yap1SFH2DoQ" },
+      { "id": "vid-yt-04", "platform": "youtube", "videoId": "XR30t3f2uEU", "title": "Sam Vidambu- I Miss You", "category": "mindset", "url": "https://www.youtube.com/shorts/XR30t3f2uEU" },
+      { "id": "vid-yt-05", "platform": "youtube", "videoId": "-1-ZaHQAg9g", "title": "Sam Vidambu- Rich men", "category": "mindset", "url": "https://www.youtube.com/shorts/-1-ZaHQAg9g" },
+      { "id": "vid-yt-06", "platform": "youtube", "videoId": "U4IseT7Odto", "title": "Sam Vidambu- Single", "category": "mindset", "url": "https://www.youtube.com/shorts/U4IseT7Odto" },
+      { "id": "vid-yt-07", "platform": "youtube", "videoId": "qKYRom25pKA", "title": "Sam Vidambu- Alcohol", "category": "mindset", "url": "https://www.youtube.com/shorts/qKYRom25pKA" },
+      { "id": "vid-yt-08", "platform": "youtube", "videoId": "AaFucyfgYEI", "title": "Sam Vidambu- Man", "category": "mindset", "url": "https://www.youtube.com/shorts/AaFucyfgYEI" },
+      { "id": "vid-yt-09", "platform": "youtube", "videoId": "7fxq73oav1E", "title": "Sam Vidambu- Nobody", "category": "mindset", "url": "https://www.youtube.com/shorts/7fxq73oav1E" },
+      { "id": "vid-yt-10", "platform": "youtube", "videoId": "AOExygTbVPc", "title": "Sam Vidambu- Woman", "category": "mindset", "url": "https://www.youtube.com/shorts/AOExygTbVPc" },
+      { "id": "vid-yt-11", "platform": "youtube", "videoId": "-I1mCkc-BR8", "title": "Sam Vidambu- Persistent", "category": "discipline", "url": "https://www.youtube.com/shorts/-I1mCkc-BR8" },
+      { "id": "vid-yt-12", "platform": "youtube", "videoId": "qqpY1TvfaoE", "title": "Sam Vidambu- Man", "category": "mindset", "url": "https://www.youtube.com/shorts/qqpY1TvfaoE" },
+      { "id": "vid-yt-13", "platform": "youtube", "videoId": "q9J0gV4HA1E", "title": "Sam Vidambu- Brother", "category": "mindset", "url": "https://www.youtube.com/shorts/q9J0gV4HA1E" },
+      { "id": "vid-yt-14", "platform": "youtube", "videoId": "kmiXBFf8BcE", "title": "Sam Vidambu- Life", "category": "mindset", "url": "https://www.youtube.com/shorts/kmiXBFf8BcE" },
+      { "id": "vid-yt-15", "platform": "youtube", "videoId": "BMo6EN-i7NI", "title": "Sam Vidambu- Woman", "category": "mindset", "url": "https://www.youtube.com/shorts/BMo6EN-i7NI" },
+      { "id": "vid-tt-01", "platform": "tiktok", "videoId": "7439361633576619319", "title": "#samvidambu", "category": "mindset", "url": "https://www.tiktok.com/@samvidambu/video/7439361633576619319" }
+    ]
+  },
+  "impact": {
+    "verified": false,
+    "schools": null,
+    "counties": null,
+    "students": null,
+    "updatedAt": null,
+    "source": null,
+    "note": "No impact figures are published until an administrator enters them with a source and date. Conflicting figures appear in public sources, so nothing is invented here.",
+    "stories": []
+  },
+  "products": [],
+  "booking": {
+    "note": "Submitting the form prepares a WhatsApp message for Sam's booking lines. It does not reserve a date or take payment.",
+    "categories": [
+      { "id": "school-talk", "name": "School Talk", "description": "A talk for students on study habits, revision and direction." },
+      { "id": "home-visit", "name": "Home Visit", "description": "An in-person session for one student and their family." },
+      { "id": "holiday-camp", "name": "Holiday Camp", "description": "Individualised mentorship during school holidays." },
+      { "id": "teacher-workshop", "name": "Teacher Workshop", "description": "Training for teachers and school leadership teams." }
+    ],
+    "counties": ["Mombasa", "Kwale", "Kilifi", "Tana River", "Lamu", "Taita-Taveta", "Garissa", "Wajir", "Mandera", "Marsabit", "Isiolo", "Meru", "Tharaka-Nithi", "Embu", "Kitui", "Machakos", "Makueni", "Nyandarua", "Nyeri", "Kirinyaga", "Murang'a", "Kiambu", "Turkana", "West Pokot", "Samburu", "Trans-Nzoia", "Uasin Gishu", "Elgeyo-Marakwet", "Nandi", "Baringo", "Laikipia", "Nakuru", "Narok", "Kajiado", "Kericho", "Bomet", "Kakamega", "Vihiga", "Bungoma", "Busia", "Siaya", "Kisumu", "Homa Bay", "Migori", "Kisii", "Nyamira", "Nairobi"]
+  }
+}

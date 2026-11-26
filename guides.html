@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subject strategy guides · Vidambu Compass</title>
+  <meta name="description" content="Searchable, step-by-step Compass study guides for English, Mathematics and the Sciences.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:66ch">
+            <p class="eyebrow">Student Compass · study guides</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">A method for each subject, not more notes.</h1>
+            <p class="lede">Search the library, open one guide, and do the checkpoint. Each guide ends with something you can prove.</p>
+          </div>
+          <a class="btn btn-outline" href="study-hub.html">Study hub</a>
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="guide-search">Search guides</label>
+              <input id="guide-search" type="search" placeholder="e.g. retrieval, equations, comprehension" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="guide-subject">Subject</label>
+              <select id="guide-subject"><option value="">All subjects</option></select>
+            </div>
+          </div>
+          <p class="micro muted" style="margin-top:.7rem" id="guide-count" aria-live="polite">Loading guides…</p>
+        </div>
+
+        <div class="note">
+          <b>Source note.</b> <span id="guide-note">These guides are written for the Compass around habits taught in Sam Vidambu's mentorship practice. They are not verbatim transcripts of his programmes.</span>
+        </div>
+
+        <div class="stack" id="guide-list" aria-live="polite">
+          <div class="card"><p class="muted small">Loading guides…</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml } from "./js/compass/app.js";
+  import { getGuides, getStudy } from "./js/compass/content.js";
+
+  mountChrome({ active: "guides.html" });
+
+  const searchInput = document.getElementById("guide-search");
+  const subjectSelect = document.getElementById("guide-subject");
+  const countEl = document.getElementById("guide-count");
+  const listEl = document.getElementById("guide-list");
+  const noteEl = document.getElementById("guide-note");
+
+  let guides = [];
+
+  function matches(guide, term, subject) {
+    if (subject && guide.subject !== subject) return false;
+    if (!term) return true;
+    const haystack = [guide.title, guide.summary, guide.subject,
+      ...(guide.steps || []).flatMap((step) => [step.title, step.text]),
+      guide.checkpoint].join(" ").toLowerCase();
+    return haystack.includes(term);
+  }
+
+  function render() {
+    const term = searchInput.value.trim().toLowerCase();
+    const subject = subjectSelect.value;
+    const visible = guides.filter((guide) => matches(guide, term, subject));
+    countEl.textContent = `${visible.length} of ${guides.length} guides shown`;
+    if (!visible.length) {
+      listEl.innerHTML = `<div class="card"><p class="muted small">No guide matches that search. Try a subject name or a different word.</p></div>`;
+      return;
+    }
+    listEl.innerHTML = visible.map((guide) => `
+      <details class="card">
+        <summary style="cursor:pointer; list-style:none; display:flex; justify-content:space-between; gap:1rem; align-items:center">
+          <span>
+            <span class="badge badge--gold">${escapeHtml(guide.subject)}</span>
+            <b class="card-title" style="display:block; margin-top:.5rem">${escapeHtml(guide.title)}</b>
+            <span class="small muted">${escapeHtml(guide.summary)}</span>
+          </span>
+          <span class="mono micro muted" style="white-space:nowrap">${Number(guide.minutes) || 8} min</span>
+        </summary>
+        <ol class="stack stack--sm" style="margin-top:1rem; padding-left:1.2rem; list-style:decimal">
+          ${(guide.steps || []).map((step) => `
+            <li>
+              <p class="small" style="font-weight:700">${escapeHtml(step.title)}</p>
+              <p class="small muted" style="margin-top:.2rem">${escapeHtml(step.text)}</p>
+            </li>`).join("")}
+        </ol>
+        <div class="note note--ok" style="margin-top:1rem">
+          <b>Checkpoint.</b> ${escapeHtml(guide.checkpoint || "")}
+        </div>
+        <div class="cluster" style="margin-top:1rem">
+          <a class="btn btn-outline btn-sm" href="planner.html">Turn this into a plan</a>
+          <a class="btn btn-ghost btn-sm" href="retention.html">Retention Constitution</a>
+        </div>
+      </details>`).join("");
+  }
+
+  searchInput.addEventListener("input", render);
+  subjectSelect.addEventListener("change", render);
+
+  try {
+    const [loadedGuides, study] = await Promise.all([getGuides(), getStudy()]);
+    guides = loadedGuides;
+    if (study?.note) noteEl.textContent = study.note;
+    const subjects = [...new Set(guides.map((guide) => guide.subject).filter(Boolean))];
+    subjectSelect.innerHTML = `<option value="">All subjects</option>${subjects.map((subject) => `<option value="${escapeHtml(subject)}">${escapeHtml(subject)}</option>`).join("")}`;
+    render();
+  } catch (error) {
+    console.error(error);
+    listEl.innerHTML = `<div class="card"><p class="muted small">Guides could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

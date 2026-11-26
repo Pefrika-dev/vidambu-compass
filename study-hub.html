@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Compass · Vidambu Compass</title>
+  <meta name="description" content="A daily study hub: subject strategy guides, a KCSE and CBE target planner, the Retention Constitution breakdown and short clips from Sam Vidambu's channels.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="stack stack--sm" style="max-width:68ch">
+          <p class="eyebrow">Student Compass · interactive study hub</p>
+          <h1 class="display" style="font-size:clamp(2.4rem,5.6vw,3.9rem)">A place to open when you need direction today.</h1>
+          <p class="lede">Pick one tool, do the small thing in front of you, then record the proof in your Growth Story. No feed to scroll, no rank to chase.</p>
+        </div>
+
+        <div class="grid grid-2" style="gap:3rem; align-items:start">
+          <div class="stack">
+            <div class="card card--flat">
+              <span class="badge badge--gold">Daily loop</span>
+              <h2 class="display" style="font-size:1.8rem; margin:.6rem 0 .8rem">Read → plan → retrieve → prove.</h2>
+              <p class="small muted">A guide shows the method. The planner turns it into hours. The Retention Constitution makes it stick. A clip gives you a nudge. Your Compass plan records the evidence.</p>
+              <div class="cluster" style="margin-top:1rem">
+                <a class="btn btn-primary" href="planner.html">Set a target</a>
+                <a class="btn btn-outline" href="daily.html">Today's Daily Three</a>
+              </div>
+            </div>
+            <div class="note">
+              <b>Honest boundaries.</b> Guides here are Compass starter guides, not verbatim Sam Vidambu transcripts. Grade bands are illustrative planning aids, not official predictions or guarantees.
+            </div>
+          </div>
+          <div class="grid" style="gap:1rem">
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Subject strategy guides</h3><span class="badge badge--gold">01</span></div>
+              <p class="muted small">Searchable, step-by-step articles for English, Mathematics and the Sciences.</p>
+              <p style="margin-top:.8rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="guides.html">Open the guides →</a></p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Target &amp; revision planner</h3><span class="badge badge--gold">02</span></div>
+              <p class="muted small">Enter your current grades, choose a KCSE or CBE target, and get a weekly allocation you can print.</p>
+              <p style="margin-top:.8rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="planner.html">Build my plan →</a></p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Vidambu's Retention Constitution</h3><span class="badge badge--gold">03</span></div>
+              <p class="muted small">Six short habits for memory and recall — easy to read before an exam.</p>
+              <p style="margin-top:.8rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="retention.html">Read the breakdown →</a></p>
+            </article>
+            <article class="card">
+              <div class="card-head"><h3 class="card-title">Short-form video feed</h3><span class="badge badge--gold">04</span></div>
+              <p class="muted small">Categorised clips linked from Sam Vidambu's public YouTube and TikTok channels.</p>
+              <p style="margin-top:.8rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="videos.html">Watch the clips →</a></p>
+            </article>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="grid grid-3">
+          <article class="card card--soft">
+            <span class="badge badge--warn">Older students</span>
+            <h3 class="card-title" style="margin:.6rem 0 .4rem">CBE &amp; transition</h3>
+            <p class="small muted">Understand competency-based learning and what changes after school.</p>
+            <p style="margin-top:.7rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="cbe.html">Read the guidance →</a></p>
+          </article>
+          <article class="card card--soft">
+            <span class="badge badge--warn">Parents &amp; schools</span>
+            <h3 class="card-title" style="margin:.6rem 0 .4rem">Parent &amp; principal portal</h3>
+            <p class="small muted">Leadership track record, CBE resources and verified impact data only.</p>
+            <p style="margin-top:.7rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="portal.html">Open the portal →</a></p>
+          </article>
+          <article class="card card--soft">
+            <span class="badge badge--warn">Stuck on a question?</span>
+            <h3 class="card-title" style="margin:.6rem 0 .4rem">Ask Sam · AI guide</h3>
+            <p class="small muted">Cited answers from approved materials, or an honest "I don't know".</p>
+            <p style="margin-top:.7rem"><a class="small" style="color:var(--gold-ink); font-weight:700; text-decoration:none" href="ask.html">Ask a question →</a></p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome } from "./js/compass/app.js";
+  mountChrome({ active: "study-hub.html" });
+</script>
+</body>
+</html>

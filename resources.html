@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resource library · Vidambu Compass</title>
+  <meta name="description" content="A low-bandwidth library of study systems, exam preparation and wellbeing resources. Unapproved or unuploaded files are clearly marked.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Resource library</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Small resources. Real use.</h1>
+            <p class="lede">Short articles, worksheets, audio and practice guides. Downloads are designed for low-bandwidth connections and mid-range phones.</p>
+          </div>
+          <a class="btn btn-outline" href="ask.html">Ask Sam for a recommendation</a>
+        </div>
+
+        <div class="note">
+          <b>Nothing is fabricated.</b> A resource is only downloadable when an approved file has been uploaded. Items without a file are marked <i>pending approval</i> — the button stays disabled.
+        </div>
+
+        <div class="card">
+          <div class="form-grid">
+            <div class="field">
+              <label for="resource-search">Search</label>
+              <input id="resource-search" type="search" placeholder="e.g. exam, focus, burnout">
+            </div>
+            <div class="field">
+              <label for="resource-type">Type</label>
+              <select id="resource-type">
+                <option value="all">All types</option>
+                <option value="article">Article</option>
+                <option value="video">Video</option>
+                <option value="audio">Audio</option>
+                <option value="worksheet">Worksheet</option>
+                <option value="practice">Practice</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="resource-level">Level</label>
+              <select id="resource-level">
+                <option value="all">All levels</option>
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <button class="btn btn-outline" type="button" id="reset-filters">Reset filters</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-between">
+          <p class="small muted" id="resource-count" aria-live="polite">Loading resources…</p>
+          <p class="micro muted">Files open in a new tab when available.</p>
+        </div>
+
+        <div class="grid grid-3" id="resource-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml } from "./js/compass/app.js";
+  import { getResources } from "./js/compass/content.js";
+
+  mountChrome({ active: "resources.html" });
+
+  const list = document.getElementById("resource-list");
+  const count = document.getElementById("resource-count");
+  const search = document.getElementById("resource-search");
+  const typeSelect = document.getElementById("resource-type");
+  const levelSelect = document.getElementById("resource-level");
+
+  let resources = [];
+
+  function render() {
+    const query = search.value.trim().toLowerCase();
+    const type = typeSelect.value;
+    const level = levelSelect.value;
+    const filtered = resources.filter((resource) => {
+      const haystack = `${resource.title} ${resource.summary}`.toLowerCase();
+      return (!query || haystack.includes(query))
+        && (type === "all" || resource.type === type)
+        && (level === "all" || resource.level === level);
+    });
+
+    count.textContent = `${filtered.length} of ${resources.length} resources`;
+
+    if (!filtered.length) {
+      list.innerHTML = `<div class="empty" style="grid-column:1/-1"><p class="muted">No resources match those filters.</p></div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map((resource) => {
+      const available = Boolean(resource.url);
+      return `
+        <article class="card">
+          <div class="card-head">
+            <span class="badge badge--gold">${escapeHtml(resource.type)}</span>
+            <span class="badge">${escapeHtml(resource.level)}</span>
+          </div>
+          <h2 class="card-title" style="font-size:1.2rem">${escapeHtml(resource.title)}</h2>
+          <p class="small muted" style="margin-top:.4rem">${escapeHtml(resource.summary)}</p>
+          <p class="micro muted" style="margin-top:.6rem">${resource.minutes} min · low-bandwidth friendly</p>
+          <div style="margin-top:1rem">
+            ${available
+              ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(resource.url)}" target="_blank" rel="noopener">Open resource</a>`
+              : `<button class="btn btn-outline btn-sm" type="button" disabled aria-describedby="pending-${resource.id}">Pending approval</button>
+                 <p class="micro muted" id="pending-${resource.id}" style="margin-top:.4rem">No approved file has been uploaded yet.</p>`}
+          </div>
+        </article>`;
+    }).join("");
+  }
+
+  search.addEventListener("input", render);
+  typeSelect.addEventListener("change", render);
+  levelSelect.addEventListener("change", render);
+  document.getElementById("reset-filters").addEventListener("click", () => {
+    search.value = "";
+    typeSelect.value = "all";
+    levelSelect.value = "all";
+    render();
+  });
+
+  try {
+    resources = await getResources();
+    render();
+  } catch (error) {
+    console.error(error);
+    count.textContent = "Resources could not load.";
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1"><p class="muted">Please refresh the page.</p></div>`;
+  }
+</script>
+</body>
+</html>

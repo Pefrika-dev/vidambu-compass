@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin · Vidambu Compass</title>
+  <meta name="description" content="Manage programs, cohorts, resources, mentors, events, approved AI knowledge sources and basic impact analytics without changing code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading the admin dashboard…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate, uid, toast,
+  } from "./js/compass/app.js";
+  import {
+    getContent, saveContentOverrides, clearContentOverrides, hasContentOverrides,
+  } from "./js/compass/content.js";
+  import { store } from "./js/compass/store.js";
+
+  mountChrome({ active: "admin.html" });
+  const user = requireAuth(["admin"]);
+  const app = document.getElementById("app");
+
+  let content = null;
+  let activeTab = "overview";
+
+  const TABS = [
+    ["overview", "Overview"],
+    ["resources", "Resources"],
+    ["cohorts", "Cohorts"],
+    ["ai", "AI sources"],
+    ["impact", "Impact"],
+    ["videos", "Videos"],
+    ["store", "Store"],
+    ["events", "Events & mentors"],
+  ];
+
+  function statsBlock() {
+    const record = getStudentRecord();
+    const stats = progressStats(record.program, record.completions);
+    return {
+      record,
+      stats,
+      cards: [
+        ["Students with a plan", record.program ? "1" : "0", "local demo student"],
+        ["Assessments completed", String(store.getAssessments().items.length), "all time, this browser"],
+        ["Actions completed", `${stats.done}/${stats.total || 0}`, `${stats.percent}% of plan`],
+        ["Evidence items", String(record.evidence.length), "submitted for review"],
+        ["Mentor feedback", String(record.feedback.length), "structured reviews"],
+        ["Session bookings", String(record.bookings.length), "local bookings"],
+        ["Published resources", String(content.resources.length), "available in the library"],
+        ["Approved AI sources", String(content.aiSources.length), "used by Ask Sam"],
+        ["Verified clips", String(content.videos?.items?.length || 0), "linked from his channels"],
+        ["Materials listed", String(content.products?.length || 0), "in the storefront"],
+      ],
+    };
+  }
+
+  function tabButtons() {
+    return `<div class="cluster" role="tablist" aria-label="Admin sections">
+      ${TABS.map(([id, label]) => `
+        <button class="btn btn-sm ${activeTab === id ? "btn-ink" : "btn-outline"}" type="button" role="tab" aria-selected="${activeTab === id}" aria-controls="admin-panel" data-tab="${id}">${label}</button>`).join("")}
+    </div>`;
+  }
+
+  function overviewPanel() {
+    const { record, stats, cards } = statsBlock();
+    return `
+      <div class="stack stack--lg">
+        <div class="grid grid-4">
+          ${cards.map(([label, value, hint]) => `
+            <div class="card">
+              <p class="stat-label">${escapeHtml(label)}</p>
+              <p class="stat-value">${escapeHtml(value)}</p>
+              <p class="micro muted">${escapeHtml(hint)}</p>
+            </div>`).join("")}
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Program</p>
+                <h2 class="card-title">Current cohort structure</h2>
+              </div>
+              <span class="badge badge--gold">${content.cohorts.length} cohorts</span>
+            </div>
+            <ul class="stack stack--sm">
+              ${content.cohorts.map((cohort) => `
+                <li class="flex-between" style="padding:.45rem 0; border-bottom:1px solid var(--line-soft)">
+                  <div>
+                    <p class="small" style="font-weight:700">${escapeHtml(cohort.name)}</p>
+                    <p class="micro muted">${escapeHtml(cohort.focus)} · capacity ${cohort.capacity} · starts week ${cohort.startWeek}</p>
+                  </div>
+                  <span class="badge">${cohort.mentorIds?.length || 0} mentors</span>
+                </li>`).join("")}
+            </ul>
+            <p class="micro muted" style="margin-top:.6rem">Edit cohorts in the Cohorts tab. Changes are stored locally and apply immediately.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Impact</p>
+                <h2 class="card-title">Progress snapshot</h2>
+              </div>
+            </div>
+            <div class="stack stack--sm">
+              <div class="flex-between"><span class="small">Plan completion</span><span class="mono">${stats.percent}%</span></div>
+              <div class="bar"><span style="width:${stats.percent}%"></span></div>
+              <div class="flex-between"><span class="small">Weeks complete</span><span class="mono">${stats.weeksComplete}/12</span></div>
+              <div class="flex-between"><span class="small">Current week</span><span class="mono">${stats.currentWeek}</span></div>
+              <div class="flex-between"><span class="small">Student</span><span class="small">${escapeHtml(record.profile?.name || "—")}</span></div>
+            </div>
+            <p class="micro muted" style="margin-top:.8rem">Demo analytics come from this browser only. Production analytics aggregate anonymised Supabase data.</p>
+          </div>
+        </div>
+
+        <div class="note">
+          <b>Content without code changes.</b> Resources, cohorts and approved AI sources can be edited here. Changes are saved to a local override layer and reflected across the product.
+        </div>
+      </div>`;
+  }
+
+  function resourcesPanel() {
+    return `
+      <div class="stack stack--lg">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Publish</p>
+              <h2 class="card-title">Add a resource</h2>
+            </div>
+            <span class="badge">${content.resources.length} published</span>
+          </div>
+          <form id="resource-form" class="stack">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="res-title">Title</label>
+                <input id="res-title" type="text" maxlength="140" required placeholder="e.g. Weekly retrieval practice sheet">
+              </div>
+              <div class="field">
+                <label for="res-type">Type</label>
+                <select id="res-type">
+                  <option value="article">Article</option>
+                  <option value="video">Video</option>
+                  <option value="audio">Audio</option>
+                  <option value="worksheet">Worksheet</option>
+                  <option value="practice">Practice</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="res-level">Level</label>
+                <select id="res-level">
+                  <option value="beginner">Beginner</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="res-minutes">Minutes</label>
+                <input id="res-minutes" type="number" min="1" max="240" value="10" required>
+              </div>
+              <div class="field">
+                <label for="res-url">File URL (optional)</label>
+                <input id="res-url" type="url" placeholder="https://… (leave empty if not uploaded)">
+              </div>
+              <div class="field span-2">
+                <label for="res-summary">Summary</label>
+                <textarea id="res-summary" rows="3" maxlength="400" required placeholder="What is it, and when should a student use it?"></textarea>
+              </div>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Publish resource</button></div>
+          </form>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Type</th><th>Level</th><th>Min</th><th>File</th><th></th></tr></thead>
+            <tbody>
+              ${content.resources.map((resource) => `
+                <tr>
+                  <td><b>${escapeHtml(resource.title)}</b><br><span class="micro muted">${escapeHtml(resource.summary)}</span></td>
+                  <td>${escapeHtml(resource.type)}</td>
+                  <td>${escapeHtml(resource.level)}</td>
+                  <td>${resource.minutes}</td>
+                  <td>${resource.url ? `<span class="badge badge--ok">Uploaded</span>` : `<span class="badge badge--warn">Pending</span>`}</td>
+                  <td><button class="btn btn-ghost btn-sm" type="button" data-delete-resource="${resource.id}">Delete</button></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function cohortsPanel() {
+    return `
+      <div class="stack stack--lg">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Manage</p>
+              <h2 class="card-title">Cohorts</h2>
+            </div>
+            <span class="badge">${content.cohorts.length} active</span>
+          </div>
+          <div class="stack">
+            ${content.cohorts.map((cohort) => `
+              <form class="card card--soft card--flat" data-cohort-form="${cohort.id}">
+                <div class="form-grid">
+                  <div class="field">
+                    <label>Name</label>
+                    <input name="name" type="text" aria-label="Cohort name" value="${escapeHtml(cohort.name)}" required>
+                  </div>
+                  <div class="field">
+                    <label>Focus</label>
+                    <input name="focus" type="text" aria-label="Cohort focus" value="${escapeHtml(cohort.focus)}" required>
+                  </div>
+                  <div class="field">
+                    <label>Capacity</label>
+                    <input name="capacity" type="number" aria-label="Cohort capacity" min="1" max="500" value="${cohort.capacity}" required>
+                  </div>
+                  <div class="field">
+                    <label>Start week</label>
+                    <input name="startWeek" type="number" aria-label="Cohort start week" min="1" max="12" value="${cohort.startWeek}" required>
+                  </div>
+                </div>
+                <div class="cluster" style="margin-top:.8rem">
+                  <button class="btn btn-ink btn-sm" type="submit">Save cohort</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-delete-cohort="${cohort.id}">Delete</button>
+                </div>
+              </form>`).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Add</p>
+              <h2 class="card-title">New cohort</h2>
+            </div>
+          </div>
+          <form id="cohort-form" class="form-grid">
+            <div class="field">
+              <label for="cohort-name">Name</label>
+              <input id="cohort-name" type="text" maxlength="120" required placeholder="e.g. Compass Cohort — Term 2">
+            </div>
+            <div class="field">
+              <label for="cohort-focus">Focus</label>
+              <input id="cohort-focus" type="text" maxlength="120" required placeholder="e.g. Academic consistency">
+            </div>
+            <div class="field">
+              <label for="cohort-capacity">Capacity</label>
+              <input id="cohort-capacity" type="number" min="1" max="500" value="30" required>
+            </div>
+            <div class="field">
+              <label for="cohort-start">Start week</label>
+              <input id="cohort-start" type="number" min="1" max="12" value="1" required>
+            </div>
+            <div class="span-2"><button class="btn btn-primary" type="submit">Create cohort</button></div>
+          </form>
+        </div>
+      </div>`;
+  }
+
+  function aiPanel() {
+    return `
+      <div class="stack stack--lg">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Approve knowledge</p>
+              <h2 class="card-title">Add an approved Q&amp;A</h2>
+            </div>
+            <span class="badge">${content.aiSources.length} sources</span>
+          </div>
+          <p class="small muted">Ask Sam retrieves only from these approved sources. Each answer shows its citation. Unknown questions fall back to a resource or a human mentor.</p>
+          <form id="ai-form" class="stack" style="margin-top:1rem">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="ai-title">Source title</label>
+                <input id="ai-title" type="text" maxlength="140" required placeholder="e.g. Sam Vidambu — Exam preparation notes (approved)">
+              </div>
+              <div class="field span-2">
+                <label for="ai-question">Question</label>
+                <input id="ai-question" type="text" maxlength="200" required placeholder="e.g. How should a student prepare for a national exam?">
+              </div>
+              <div class="field span-2">
+                <label for="ai-answer">Approved answer</label>
+                <textarea id="ai-answer" rows="4" maxlength="800" required placeholder="Write the answer exactly as it should be quoted."></textarea>
+              </div>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Approve &amp; publish</button></div>
+          </form>
+        </div>
+
+        <div class="stack">
+          ${content.aiSources.map((source) => `
+            <div class="card card--soft card--flat">
+              <div class="flex-between">
+                <div>
+                  <p class="small" style="font-weight:700">${escapeHtml(source.title)}</p>
+                  <p class="micro muted">${escapeHtml(source.type)} · ${(source.answers || []).length} approved answers</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-delete-source="${source.id}">Remove source</button>
+              </div>
+              <ul class="stack stack--sm" style="margin-top:.6rem">
+                ${(source.answers || []).map((answer) => `
+                  <li>
+                    <p class="small"><b>Q:</b> ${escapeHtml(answer.question)}</p>
+                    <p class="small muted"><b>A:</b> ${escapeHtml(answer.answer)}</p>
+                  </li>`).join("")}
+              </ul>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  function eventsPanel() {
+    return `
+      <div class="stack stack--lg">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Calendar</p>
+                <h2 class="card-title">Events</h2>
+              </div>
+              <span class="badge">${content.events.length}</span>
+            </div>
+            <div class="stack stack--sm">
+              ${content.events.map((event) => `
+                <div class="flex-between" style="padding:.45rem 0; border-bottom:1px solid var(--line-soft)">
+                  <div>
+                    <p class="small" style="font-weight:700">${escapeHtml(event.title)}</p>
+                    <p class="micro muted">${fmtDate(event.date)} · ${escapeHtml(event.mentor)} · ${event.mode}</p>
+                  </div>
+                  <span class="badge">${event.capacity} seats</span>
+                </div>`).join("")}
+            </div>
+            <p class="micro muted" style="margin-top:.7rem">Event editing is read-only in this build. Bookings are local and do not reserve server capacity.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">Team</p>
+                <h2 class="card-title">Mentors</h2>
+              </div>
+              <span class="badge">${content.mentors.length}</span>
+            </div>
+            <div class="stack stack--sm">
+              ${content.mentors.map((mentor) => `
+                <div style="padding:.45rem 0; border-bottom:1px solid var(--line-soft)">
+                  <p class="small" style="font-weight:700">${escapeHtml(mentor.name)}</p>
+                  <p class="micro muted">${escapeHtml(mentor.specialty)} · ${escapeHtml(mentor.bio)}</p>
+                </div>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Bookings</p>
+              <h2 class="card-title">Local booking record</h2>
+            </div>
+          </div>
+          ${store.getBookings().items.length ? `<div class="table-wrap"><table class="table">
+            <thead><tr><th>Event</th><th>Booked</th></tr></thead>
+            <tbody>
+              ${store.getBookings().items.map((booking) => {
+                const event = content.events.find((item) => item.id === booking.eventId);
+                return `<tr><td>${escapeHtml(event?.title || booking.eventId)}</td><td>${fmtDate(booking.bookedAt, { short: true })}</td></tr>`;
+              }).join("")}
+            </tbody>
+          </table></div>` : `<p class="small muted">No local bookings.</p>`}
+        </div>
+      </div>`;
+  }
+
+  function impactPanel() {
+    const impact = content.impact || {};
+    const published = Boolean(impact.verified && impact.schools && impact.counties && impact.students && impact.source && impact.updatedAt);
+    return `
+      <div class="stack stack--lg">
+        <div class="note note--danger">
+          <b>Publish only what can be sourced.</b> Public sources give conflicting school counts. A figure appears on the parent portal only when all three numbers, a source and a date are supplied. Nothing here is estimated.
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Verified figures</p>
+              <h2 class="card-title">Impact dashboard</h2>
+            </div>
+            <span class="badge ${published ? "badge--ok" : "badge--warn"}">${published ? "Published" : "Not published"}</span>
+          </div>
+          <form id="impact-form" class="stack" style="margin-top:1rem">
+            <div class="form-grid">
+              <div class="field">
+                <label for="impact-schools">Schools reached</label>
+                <input id="impact-schools" type="number" min="0" max="100000" value="${impact.schools ?? ""}" placeholder="Leave blank if unverified">
+              </div>
+              <div class="field">
+                <label for="impact-counties">Counties covered</label>
+                <input id="impact-counties" type="number" min="0" max="47" value="${impact.counties ?? ""}" placeholder="Leave blank if unverified">
+              </div>
+              <div class="field">
+                <label for="impact-students">Students mentored</label>
+                <input id="impact-students" type="number" min="0" max="10000000" value="${impact.students ?? ""}" placeholder="Leave blank if unverified">
+              </div>
+              <div class="field">
+                <label for="impact-updated">Date verified</label>
+                <input id="impact-updated" type="date" value="${escapeHtml(impact.updatedAt || "")}">
+              </div>
+              <div class="field span-2">
+                <label for="impact-source">Source</label>
+                <input id="impact-source" type="text" maxlength="180" value="${escapeHtml(impact.source || "")}" placeholder="e.g. Signed school records, term 1 2026">
+              </div>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Save impact figures</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Consent-gated</p>
+              <h2 class="card-title">Success stories</h2>
+            </div>
+            <span class="badge">${(impact.stories || []).length}</span>
+          </div>
+          <p class="small muted" style="margin-top:.5rem">Only add a story with recorded permission. Private journals, circle notes, reflections and student progress never feed this list.</p>
+          <div class="stack stack--sm" style="margin-top:1rem">
+            ${(impact.stories || []).map((story) => `
+              <div class="flex-between" style="padding:.6rem 0; border-bottom:1px solid var(--line-soft)">
+                <div>
+                  <p class="small" style="font-weight:700">${escapeHtml(story.title)}</p>
+                  <p class="micro muted">${escapeHtml(story.detail)} · ${escapeHtml(story.source || "Source not recorded")}</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" type="button" data-delete-story="${story.id}">Remove</button>
+              </div>`).join("") || `<p class="small muted">No story has been published.</p>`}
+          </div>
+          <form id="impact-story-form" class="stack" style="margin-top:1.2rem">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="story-title">Title</label>
+                <input id="story-title" type="text" maxlength="120" required placeholder="e.g. A school reading culture pilot">
+              </div>
+              <div class="field span-2">
+                <label for="story-detail">Detail</label>
+                <textarea id="story-detail" rows="2" maxlength="300" required placeholder="Describe what changed, without private student data."></textarea>
+              </div>
+              <div class="field span-2">
+                <label for="story-source">Source / permission record</label>
+                <input id="story-source" type="text" maxlength="160" required placeholder="e.g. Written consent from school, Feb 2026">
+              </div>
+            </div>
+            <label class="checkline" style="margin-top:.8rem">
+              <input id="story-consent" type="checkbox" required>
+              <span class="small">I confirm permission to publish this story has been recorded.</span>
+            </label>
+            <div><button class="btn btn-primary btn-sm" type="submit">Publish story</button></div>
+          </form>
+        </div>
+      </div>`;
+  }
+
+  function videosPanel() {
+    const videos = content.videos || { categories: [], items: [] };
+    return `
+      <div class="stack stack--lg">
+        <div class="note">
+          <b>Verified links only.</b> Add clips published on Sam Vidambu's own channels. The video ID and original URL must match a real clip; nothing is generated or simulated here.
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Curate</p>
+              <h2 class="card-title">Add a clip</h2>
+            </div>
+            <span class="badge">${(videos.items || []).length} clips</span>
+          </div>
+          <form id="video-form" class="stack" style="margin-top:1rem">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="video-title">Title as published</label>
+                <input id="video-title" type="text" maxlength="160" required placeholder="e.g. Sam Vidambu- Persistent">
+              </div>
+              <div class="field">
+                <label for="video-platform">Platform</label>
+                <select id="video-platform"><option value="youtube">YouTube</option><option value="tiktok">TikTok</option></select>
+              </div>
+              <div class="field">
+                <label for="video-category">Category</label>
+                <select id="video-category">${(videos.categories || []).map((category) => `<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("")}</select>
+              </div>
+              <div class="field span-2">
+                <label for="video-id">Video ID</label>
+                <input id="video-id" type="text" maxlength="80" required placeholder="YouTube or TikTok video ID">
+              </div>
+              <div class="field span-2">
+                <label for="video-url">Original URL</label>
+                <input id="video-url" type="url" required placeholder="https://www.youtube.com/shorts/…">
+              </div>
+            </div>
+            <div><button class="btn btn-primary" type="submit">Add to feed</button></div>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Category</th><th>Platform</th><th></th></tr></thead>
+            <tbody>
+              ${(videos.items || []).map((item) => `
+                <tr>
+                  <td><b>${escapeHtml(item.title)}</b><br><span class="micro muted">${escapeHtml(item.url)}</span></td>
+                  <td>${escapeHtml(item.category)}</td>
+                  <td>${escapeHtml(item.platform)}</td>
+                  <td><button class="btn btn-ghost btn-sm" type="button" data-delete-video="${item.id}">Remove</button></td>
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function storePanel() {
+    return `
+      <div class="stack stack--lg">
+        <div class="note note--danger">
+          <b>No simulated payments.</b> This catalog prepares a WhatsApp enquiry only. M-Pesa stays disabled until a real provider and callbacks are configured.
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">Catalog</p>
+              <h2 class="card-title">Add a book or study guide</h2>
+            </div>
+            <span class="badge">${(content.products || []).length} listed</span>
+          </div>
+          <form id="product-form" class="stack" style="margin-top:1rem">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="product-title">Title</label>
+                <input id="product-title" type="text" maxlength="140" required placeholder="Published title">
+              </div>
+              <div class="field">
+                <label for="product-type">Type</label>
+                <select id="product-type"><option value="Book">Book</option><option value="Revision guide">Revision guide</option><option value="Workbook">Workbook</option><option value="Digital">Digital</option></select>
+              </div>
+              <div class="field">
+                <label for="product-price">Price</label>
+                <input id="product-price" type="text" maxlength="60" placeholder="e.g. KSh 500 or Price on request">
+              </div>
+              <div class="field span-2">
+                <label for="product-description">Description</label>
+                <textarea id="product-description" rows="3" maxlength="400" required placeholder="What is it and who is it for?"></textarea>
+              </div>
+            </div>
+            <div><button class="btn btn-primary" type="submit">List material</button></div>
+          </form>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Title</th><th>Type</th><th>Price</th><th></th></tr></thead>
+            <tbody>
+              ${(content.products || []).map((product) => `
+                <tr>
+                  <td><b>${escapeHtml(product.title)}</b><br><span class="micro muted">${escapeHtml(product.description)}</span></td>
+                  <td>${escapeHtml(product.type || "Material")}</td>
+                  <td>${escapeHtml(product.price || "Price on request")}</td>
+                  <td><button class="btn btn-ghost btn-sm" type="button" data-delete-product="${product.id}">Remove</button></td>
+                </tr>`).join("") || `<tr><td colspan="4" class="muted small">No materials are listed yet.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  function panel() {
+    switch (activeTab) {
+      case "resources": return resourcesPanel();
+      case "cohorts": return cohortsPanel();
+      case "ai": return aiPanel();
+      case "impact": return impactPanel();
+      case "videos": return videosPanel();
+      case "store": return storePanel();
+      case "events": return eventsPanel();
+      default: return overviewPanel();
+    }
+  }
+
+  function wire() {
+    app.querySelectorAll("[data-tab]").forEach((button) => {
+      button.addEventListener("click", () => {
+        activeTab = button.dataset.tab;
+        render();
+      });
+    });
+
+    const resourceForm = document.getElementById("resource-form");
+    resourceForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = document.getElementById("res-title").value.trim();
+      const summary = document.getElementById("res-summary").value.trim();
+      if (!title || !summary) {
+        toast("Title and summary are required.", "danger");
+        return;
+      }
+      const resource = {
+        id: uid("res"),
+        title,
+        type: document.getElementById("res-type").value,
+        level: document.getElementById("res-level").value,
+        minutes: Number(document.getElementById("res-minutes").value) || 10,
+        summary,
+        url: document.getElementById("res-url").value.trim() || null,
+      };
+      saveContentOverrides({ resources: [...content.resources, resource] });
+      await refresh();
+      toast("Resource published to the library.", "ok");
+    });
+
+    app.querySelectorAll("[data-delete-resource]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteResource;
+        saveContentOverrides({ resources: content.resources.filter((item) => item.id !== id) });
+        await refresh();
+        toast("Resource removed.", "ok");
+      });
+    });
+
+    const cohortForm = document.getElementById("cohort-form");
+    cohortForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const cohort = {
+        id: uid("coh"),
+        name: document.getElementById("cohort-name").value.trim(),
+        focus: document.getElementById("cohort-focus").value.trim(),
+        capacity: Number(document.getElementById("cohort-capacity").value) || 30,
+        startWeek: Number(document.getElementById("cohort-start").value) || 1,
+        mentorIds: [],
+      };
+      if (!cohort.name || !cohort.focus) {
+        toast("Cohort name and focus are required.", "danger");
+        return;
+      }
+      saveContentOverrides({ cohorts: [...content.cohorts, cohort] });
+      await refresh();
+      toast("Cohort created.", "ok");
+    });
+
+    app.querySelectorAll("[data-cohort-form]").forEach((form) => {
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const id = form.dataset.cohortForm;
+        const data = new FormData(form);
+        const cohorts = content.cohorts.map((cohort) => cohort.id === id ? {
+          ...cohort,
+          name: String(data.get("name")).trim(),
+          focus: String(data.get("focus")).trim(),
+          capacity: Number(data.get("capacity")) || cohort.capacity,
+          startWeek: Number(data.get("startWeek")) || cohort.startWeek,
+        } : cohort);
+        saveContentOverrides({ cohorts });
+        await refresh();
+        toast("Cohort updated.", "ok");
+      });
+    });
+
+    app.querySelectorAll("[data-delete-cohort]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteCohort;
+        saveContentOverrides({ cohorts: content.cohorts.filter((item) => item.id !== id) });
+        await refresh();
+        toast("Cohort deleted.", "ok");
+      });
+    });
+
+    const aiForm = document.getElementById("ai-form");
+    aiForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = document.getElementById("ai-title").value.trim();
+      const question = document.getElementById("ai-question").value.trim();
+      const answer = document.getElementById("ai-answer").value.trim();
+      if (!title || !question || !answer) {
+        toast("Title, question and answer are required.", "danger");
+        return;
+      }
+      const sourceId = uid("ai");
+      const source = {
+        id: sourceId,
+        title,
+        type: "article",
+        summary: "Administrator-approved addition.",
+        url: null,
+        answers: [{ id: uid("qa"), question, answer, sourceId }],
+      };
+      saveContentOverrides({ aiSources: [...content.aiSources, source] });
+      await refresh();
+      toast("Approved answer published to Ask Sam.", "ok");
+    });
+
+    app.querySelectorAll("[data-delete-source]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteSource;
+        saveContentOverrides({ aiSources: content.aiSources.filter((item) => item.id !== id) });
+        await refresh();
+        toast("Source removed.", "ok");
+      });
+    });
+
+    document.getElementById("impact-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const readNumber = (id) => {
+        const raw = document.getElementById(id).value;
+        return raw === "" ? null : Math.max(0, Number(raw) || 0);
+      };
+      const schools = readNumber("impact-schools");
+      const counties = readNumber("impact-counties");
+      const students = readNumber("impact-students");
+      const source = document.getElementById("impact-source").value.trim();
+      const updatedAt = document.getElementById("impact-updated").value;
+      const verified = Boolean(schools !== null && counties !== null && students !== null && source && updatedAt);
+      saveContentOverrides({
+        impact: { ...content.impact, schools, counties, students, source, updatedAt: updatedAt || null, verified },
+      });
+      await refresh();
+      toast(verified ? "Verified impact figures published." : "Figures saved but not published: source, date and all three numbers are required.", verified ? "ok" : "info");
+    });
+
+    document.getElementById("impact-story-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = document.getElementById("story-title").value.trim();
+      const detail = document.getElementById("story-detail").value.trim();
+      const source = document.getElementById("story-source").value.trim();
+      if (!title || !detail || !source) {
+        toast("Title, detail and permission record are required.", "danger");
+        return;
+      }
+      const story = { id: uid("story"), title, detail, source, consent: true };
+      saveContentOverrides({ impact: { ...content.impact, stories: [...(content.impact?.stories || []), story] } });
+      await refresh();
+      toast("Consented story published.", "ok");
+    });
+
+    app.querySelectorAll("[data-delete-story]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteStory;
+        saveContentOverrides({
+          impact: { ...content.impact, stories: (content.impact?.stories || []).filter((item) => item.id !== id) },
+        });
+        await refresh();
+        toast("Story removed.", "ok");
+      });
+    });
+
+    document.getElementById("video-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const item = {
+        id: uid("vid"),
+        title: document.getElementById("video-title").value.trim(),
+        platform: document.getElementById("video-platform").value,
+        category: document.getElementById("video-category").value,
+        videoId: document.getElementById("video-id").value.trim(),
+        url: document.getElementById("video-url").value.trim(),
+      };
+      if (!item.title || !item.videoId || !item.url || !item.category) {
+        toast("Title, video ID, category and original URL are required.", "danger");
+        return;
+      }
+      saveContentOverrides({
+        videos: { ...content.videos, items: [...(content.videos?.items || []), item] },
+      });
+      await refresh();
+      toast("Clip added to the feed.", "ok");
+    });
+
+    app.querySelectorAll("[data-delete-video]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteVideo;
+        saveContentOverrides({
+          videos: { ...content.videos, items: (content.videos?.items || []).filter((item) => item.id !== id) },
+        });
+        await refresh();
+        toast("Clip removed.", "ok");
+      });
+    });
+
+    document.getElementById("product-form")?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const product = {
+        id: uid("prod"),
+        title: document.getElementById("product-title").value.trim(),
+        type: document.getElementById("product-type").value,
+        price: document.getElementById("product-price").value.trim(),
+        description: document.getElementById("product-description").value.trim(),
+      };
+      if (!product.title || !product.description) {
+        toast("Title and description are required.", "danger");
+        return;
+      }
+      saveContentOverrides({ products: [...(content.products || []), product] });
+      await refresh();
+      toast("Material listed in the storefront.", "ok");
+    });
+
+    app.querySelectorAll("[data-delete-product]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteProduct;
+        saveContentOverrides({ products: (content.products || []).filter((item) => item.id !== id) });
+        await refresh();
+        toast("Material removed.", "ok");
+      });
+    });
+  }
+
+  function render() {
+    const { record } = statsBlock();
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Administrator</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Run the system without touching code.</h1>
+            <p class="lede">Programs, cohorts, resources, events, mentors, approved AI knowledge, verified impact, curated clips and the storefront — with honest, local-only analytics.</p>
+          </div>
+          <div class="cluster">
+            <span class="badge badge--gold">Admin · ${escapeHtml(user.name)}</span>
+            ${hasContentOverrides() ? `<button class="btn btn-outline btn-sm" type="button" id="reset-content">Reset content edits</button>` : ""}
+          </div>
+        </div>
+
+        ${tabButtons()}
+        <div id="admin-panel" role="tabpanel" aria-label="${escapeHtml(activeTab)}">${panel()}</div>
+
+        <div class="note">
+          <b>Demo boundary.</b> This admin panel edits a local content overlay. In production it writes to Supabase tables behind role-checked API routes; analytics are aggregated and access is audited.
+        </div>
+      </div>`;
+
+    wire();
+
+    document.getElementById("reset-content")?.addEventListener("click", async () => {
+      clearContentOverrides();
+      await refresh();
+      toast("Content edits reset to the shipped bundle.", "ok");
+    });
+  }
+
+  async function refresh() {
+    content = await getContent();
+    render();
+  }
+
+  if (user) {
+    getContent().then((loaded) => {
+      content = loaded;
+      render();
+    }).catch((error) => {
+      console.error(error);
+      app.innerHTML = `<p class="muted">The admin dashboard could not load its content. Please refresh.</p>`;
+    });
+  }
+</script>
+</body>
+</html>

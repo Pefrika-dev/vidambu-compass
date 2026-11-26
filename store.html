@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Books &amp; study materials · Vidambu Compass</title>
+  <meta name="description" content="A mobile-friendly catalog of study materials with a WhatsApp enquiry handoff. No payment is taken on this site.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:70ch">
+            <p class="eyebrow">Booking &amp; digital storefront</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Materials that support the plan.</h1>
+            <p class="lede">Browse what is published, choose quantities, and send a clean enquiry to the booking lines. Availability and payment are confirmed in that conversation.</p>
+          </div>
+          <a class="btn btn-outline" href="booking.html">Book a session</a>
+        </div>
+
+        <div class="note note--danger">
+          <b>No checkout is processed here.</b> M-Pesa is not configured in this build. The WhatsApp button opens a prepared message; it does not send it, reserve stock or take money.
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack">
+            <div class="flex-between">
+              <div class="stack stack--sm">
+                <p class="eyebrow">Catalog</p>
+                <h2 class="display" style="font-size:clamp(1.8rem,3.6vw,2.5rem)" id="catalog-title">Published materials</h2>
+              </div>
+              <span class="badge" id="product-count">0</span>
+            </div>
+            <div class="grid" id="product-list" aria-live="polite">
+              <div class="card"><p class="muted small">Loading the catalog…</p></div>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--gold" id="order-card">
+              <p class="eyebrow">Your enquiry</p>
+              <h2 class="card-title" style="margin:.5rem 0">Selected materials</h2>
+              <div class="stack stack--sm" id="order-summary">
+                <p class="small muted">Nothing selected yet.</p>
+              </div>
+              <div class="form-grid" style="margin-top:1rem">
+                <div class="field span-2">
+                  <label for="order-name">Your name</label>
+                  <input id="order-name" type="text" maxlength="120" autocomplete="name">
+                </div>
+                <div class="field span-2">
+                  <label for="order-phone">Phone / WhatsApp</label>
+                  <input id="order-phone" type="tel" maxlength="40" autocomplete="tel">
+                </div>
+                <div class="field span-2">
+                  <label for="order-note">Note (optional)</label>
+                  <textarea id="order-note" rows="2" maxlength="300"></textarea>
+                </div>
+                <div class="field span-2">
+                  <label for="order-line">Send to</label>
+                  <select id="order-line"></select>
+                </div>
+              </div>
+              <div class="cluster" style="margin-top:1rem">
+                <button class="btn btn-primary" type="button" id="order-whatsapp-open">Open WhatsApp</button>
+              </div>
+              <p class="micro muted" style="margin-top:.8rem">You will see the message before sending. Confirm price and delivery with Sam directly.</p>
+            </div>
+            <div class="card card--soft">
+              <p class="eyebrow">Looking for guidance instead?</p>
+              <p class="small muted" style="margin-top:.5rem">Free Compass guides, a planner and the Retention Constitution are available in the study hub.</p>
+              <div class="cluster" style="margin-top:.7rem">
+                <a class="btn btn-outline btn-sm" href="study-hub.html">Study hub</a>
+                <a class="btn btn-outline btn-sm" href="resources.html">Resources</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml, toast } from "./js/compass/app.js";
+  import { getProducts, getSam } from "./js/compass/content.js";
+  import { buildOrderMessage, whatsappUrl } from "./js/compass/messaging.js";
+
+  mountChrome({ active: "store.html" });
+
+  const listEl = document.getElementById("product-list");
+  const countEl = document.getElementById("product-count");
+  const summaryEl = document.getElementById("order-summary");
+  const lineEl = document.getElementById("order-line");
+  const nameEl = document.getElementById("order-name");
+  const phoneEl = document.getElementById("order-phone");
+  const noteEl = document.getElementById("order-note");
+  const openBtn = document.getElementById("order-whatsapp-open");
+
+  let products = [];
+  let phones = [];
+
+  function selectedItems() {
+    return products.map((product) => {
+      const checkbox = document.getElementById(`select-${product.id}`);
+      const qty = document.getElementById(`qty-${product.id}`);
+      if (!checkbox?.checked) return null;
+      return { title: product.title, quantity: Math.max(1, Number(qty?.value) || 1), price: product.price || "" };
+    }).filter(Boolean);
+  }
+
+  function renderSummary() {
+    const items = selectedItems();
+    countEl.textContent = String(products.length);
+    if (!items.length) {
+      summaryEl.innerHTML = `<p class="small muted">Nothing selected yet.</p>`;
+      return;
+    }
+    summaryEl.innerHTML = items.map((item) => `
+      <div class="flex-between" style="gap:.6rem; border-bottom:1px solid rgba(138,106,42,.25); padding:.35rem 0">
+        <span class="small">${escapeHtml(item.title)} × ${item.quantity}</span>
+        <span class="micro muted">${escapeHtml(item.price || "Price on request")}</span>
+      </div>`).join("");
+  }
+
+  listEl.addEventListener("change", (event) => {
+    if (event.target.id?.startsWith("select-") || event.target.id?.startsWith("qty-")) renderSummary();
+  });
+
+  openBtn.addEventListener("click", () => {
+    const items = selectedItems();
+    if (!items.length) return toast("Choose at least one material first.", "danger");
+    if (!nameEl.value.trim() || !phoneEl.value.trim()) return toast("Add your name and phone number.", "danger");
+    const message = buildOrderMessage({
+      items,
+      name: nameEl.value.trim(),
+      phone: phoneEl.value.trim(),
+      note: noteEl.value.trim(),
+    });
+    const url = whatsappUrl(lineEl.value, message);
+    if (!url) return toast("No booking line is configured.", "danger");
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+
+  try {
+    const [loadedProducts, sam] = await Promise.all([getProducts(), getSam()]);
+    products = loadedProducts;
+    phones = sam?.contact?.phones || [];
+    lineEl.innerHTML = phones.map((phone) => `<option value="${escapeHtml(phone.tel)}">${escapeHtml(phone.display)}</option>`).join("");
+    countEl.textContent = String(products.length);
+
+    if (!products.length) {
+      listEl.innerHTML = `
+        <div class="card card--soft" style="grid-column:1/-1">
+          <p class="eyebrow">Nothing published yet</p>
+          <h3 class="card-title" style="margin:.5rem 0">No books or revision guides are listed.</h3>
+          <p class="small muted">This catalog is intentionally empty until real titles, descriptions and prices are added in Admin → Store. Nothing is implied or invented here.</p>
+          <div class="cluster" style="margin-top:1rem">
+            <a class="btn btn-outline btn-sm" href="booking.html">Ask about materials</a>
+            <a class="btn btn-outline btn-sm" href="resources.html">Browse free resources</a>
+          </div>
+        </div>`;
+      renderSummary();
+    } else {
+      listEl.innerHTML = products.map((product) => `
+        <article class="card">
+          <span class="badge badge--gold">${escapeHtml(product.type || "Material")}</span>
+          <h3 class="card-title" style="margin:.6rem 0 .4rem">${escapeHtml(product.title)}</h3>
+          <p class="small muted">${escapeHtml(product.description || "")}</p>
+          <div class="flex-between" style="margin-top:1rem">
+            <span class="small mono">${escapeHtml(product.price || "Price on request")}</span>
+            <label class="checkline"><input type="checkbox" id="select-${escapeHtml(product.id)}"><span class="micro">Select</span></label>
+          </div>
+          <div class="field" style="margin-top:.7rem">
+            <label class="micro" for="qty-${escapeHtml(product.id)}">Quantity</label>
+            <input id="qty-${escapeHtml(product.id)}" type="number" min="1" max="20" value="1">
+          </div>
+        </article>`).join("");
+      renderSummary();
+    }
+  } catch (error) {
+    console.error(error);
+    listEl.innerHTML = `<div class="card"><p class="muted small">The catalog could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

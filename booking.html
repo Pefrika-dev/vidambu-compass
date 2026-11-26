@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Book a session · Vidambu Compass</title>
+  <meta name="description" content="A three-step booking request for a school talk, home visit, holiday camp or teacher workshop, handed off directly to Sam's WhatsApp lines.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:70ch">
+            <p class="eyebrow">Booking &amp; digital storefront</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">A clear request, sent to the right person.</h1>
+            <p class="lede">Choose the kind of session, your county and preferred dates. We format the message; you send it from WhatsApp. No date is reserved and no payment is taken here.</p>
+          </div>
+          <a class="btn btn-outline" href="portal.html">Parent &amp; principal portal</a>
+        </div>
+
+        <div class="cluster" id="booking-steps" role="group" aria-label="Booking steps">
+          <span class="btn btn-sm btn-ink" data-step-label="1">1 · Session</span>
+          <span class="btn btn-sm btn-outline" data-step-label="2">2 · Your details</span>
+          <span class="btn btn-sm btn-outline" data-step-label="3">3 · Send on WhatsApp</span>
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="card">
+            <form id="booking-form" class="stack" novalidate>
+              <section id="booking-step-1" class="stack">
+                <p class="card-kicker">Step 1 of 3</p>
+                <h2 class="card-title">What kind of session?</h2>
+                <div class="grid" id="booking-categories" role="radiogroup" aria-label="Session category">
+                  <p class="muted small">Loading categories…</p>
+                </div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="booking-county">County</label>
+                    <select id="booking-county" required><option value="">Select a county</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="booking-dates">Preferred dates</label>
+                    <input id="booking-dates" type="text" placeholder="e.g. 12–14 December" required>
+                  </div>
+                  <div class="field span-2">
+                    <label for="booking-note">Anything else (optional)</label>
+                    <textarea id="booking-note" rows="3" maxlength="400" placeholder="School size, number of students, timing…"></textarea>
+                  </div>
+                </div>
+                <div class="cluster"><button class="btn btn-primary" type="button" id="to-step-2">Continue</button></div>
+              </section>
+
+              <section id="booking-step-2" class="stack" hidden>
+                <p class="card-kicker">Step 2 of 3</p>
+                <h2 class="card-title">Who should Sam reply to?</h2>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="booking-name">Your name</label>
+                    <input id="booking-name" type="text" maxlength="120" required autocomplete="name">
+                  </div>
+                  <div class="field">
+                    <label for="booking-organisation">School / organisation</label>
+                    <input id="booking-organisation" type="text" maxlength="140" autocomplete="organization">
+                  </div>
+                  <div class="field span-2">
+                    <label for="booking-phone">Phone / WhatsApp number</label>
+                    <input id="booking-phone" type="tel" maxlength="40" required autocomplete="tel" placeholder="e.g. 0712 345 678">
+                  </div>
+                </div>
+                <div class="cluster">
+                  <button class="btn btn-ghost" type="button" id="back-step-1">Back</button>
+                  <button class="btn btn-primary" type="button" id="to-step-3">Review message</button>
+                </div>
+              </section>
+
+              <section id="booking-step-3" class="stack" hidden>
+                <p class="card-kicker">Step 3 of 3</p>
+                <h2 class="card-title">Check, then send.</h2>
+                <p class="small muted">You can edit the text before sending. Opening WhatsApp does not send the message automatically.</p>
+                <div class="field">
+                  <label for="booking-message">Message</label>
+                  <textarea id="booking-message" rows="11" maxlength="1200"></textarea>
+                </div>
+                <div class="field">
+                  <label>Send to</label>
+                  <div class="stack stack--sm" id="booking-lines" role="radiogroup" aria-label="WhatsApp booking line"></div>
+                </div>
+                <div class="cluster">
+                  <button class="btn btn-ghost" type="button" id="back-step-2">Back</button>
+                  <button class="btn btn-outline" type="button" id="copy-booking">Copy message</button>
+                  <a class="btn btn-primary" id="booking-whatsapp" href="#" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>
+                </div>
+              </section>
+            </form>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--soft">
+              <p class="eyebrow">What happens next</p>
+              <ol class="stack stack--sm small" style="margin-top:.6rem; list-style:decimal; padding-left:1.1rem">
+                <li>You review the prepared message.</li>
+                <li>You open WhatsApp and send it to a booking line.</li>
+                <li>Sam replies with availability and terms.</li>
+              </ol>
+              <p class="micro muted" style="margin-top:.9rem">This site does not confirm dates, collect deposits or process M-Pesa payments.</p>
+            </div>
+            <div class="card">
+              <p class="eyebrow">Direct lines</p>
+              <div class="stack stack--sm" id="booking-direct"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml, toast } from "./js/compass/app.js";
+  import { getBooking, getSam } from "./js/compass/content.js";
+  import { buildBookingMessage, whatsappUrl } from "./js/compass/messaging.js";
+
+  mountChrome({ active: "booking.html" });
+
+  const form = document.getElementById("booking-form");
+  const categoriesEl = document.getElementById("booking-categories");
+  const countyEl = document.getElementById("booking-county");
+  const datesEl = document.getElementById("booking-dates");
+  const noteEl = document.getElementById("booking-note");
+  const nameEl = document.getElementById("booking-name");
+  const orgEl = document.getElementById("booking-organisation");
+  const phoneEl = document.getElementById("booking-phone");
+  const messageEl = document.getElementById("booking-message");
+  const linesEl = document.getElementById("booking-lines");
+  const directEl = document.getElementById("booking-direct");
+  const whatsappLink = document.getElementById("booking-whatsapp");
+
+  let booking = null;
+  let phones = [];
+  let step = 1;
+
+  function showStep(next) {
+    step = next;
+    [1, 2, 3].forEach((number) => {
+      document.getElementById(`booking-step-${number}`).hidden = number !== next;
+    });
+    document.querySelectorAll("[data-step-label]").forEach((label) => {
+      const number = Number(label.dataset.stepLabel);
+      label.className = `btn btn-sm ${number === next ? "btn-ink" : number < next ? "btn-outline" : "btn-outline"}`;
+    });
+    if (next === 3) prepareMessage();
+  }
+
+  function selectedCategory() {
+    return form.querySelector('input[name="booking-category"]:checked')?.value || "";
+  }
+
+  function selectedPhone() {
+    return form.querySelector('input[name="booking-line"]:checked')?.value || phones[0]?.tel || "";
+  }
+
+  function details() {
+    return {
+      category: selectedCategory(),
+      county: countyEl.value,
+      dates: datesEl.value.trim(),
+      note: noteEl.value.trim(),
+      name: nameEl.value.trim(),
+      organisation: orgEl.value.trim(),
+      phone: phoneEl.value.trim(),
+    };
+  }
+
+  function prepareMessage() {
+    messageEl.value = buildBookingMessage(details(), booking?.categories || []);
+    updateWhatsapp();
+  }
+
+  function updateWhatsapp() {
+    const url = whatsappUrl(selectedPhone(), messageEl.value.trim());
+    if (url) {
+      whatsappLink.href = url;
+      whatsappLink.removeAttribute("aria-disabled");
+    } else {
+      whatsappLink.href = "#";
+      whatsappLink.setAttribute("aria-disabled", "true");
+    }
+  }
+
+  document.getElementById("to-step-2").addEventListener("click", () => {
+    if (!selectedCategory()) return toast("Choose a session category first.", "danger");
+    if (!countyEl.value || !datesEl.value.trim()) return toast("Add a county and preferred dates.", "danger");
+    showStep(2);
+  });
+  document.getElementById("back-step-1").addEventListener("click", () => showStep(1));
+  document.getElementById("to-step-3").addEventListener("click", () => {
+    if (!nameEl.value.trim() || !phoneEl.value.trim()) return toast("Add your name and a phone number.", "danger");
+    showStep(3);
+  });
+  document.getElementById("back-step-2").addEventListener("click", () => showStep(2));
+  messageEl.addEventListener("input", updateWhatsapp);
+  linesEl.addEventListener("change", updateWhatsapp);
+  form.addEventListener("submit", (event) => event.preventDefault());
+
+  document.getElementById("copy-booking").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(messageEl.value);
+      toast("Message copied.", "ok");
+    } catch {
+      messageEl.select();
+      toast("Select and copy the highlighted text.", "info");
+    }
+  });
+
+  try {
+    const [loadedBooking, sam] = await Promise.all([getBooking(), getSam()]);
+    booking = loadedBooking;
+    phones = sam?.contact?.phones || [];
+
+    categoriesEl.innerHTML = (booking?.categories || []).map((category, index) => `
+      <label class="card card--flat" style="cursor:pointer; display:flex; gap:.7rem; align-items:flex-start">
+        <input type="radio" name="booking-category" value="${escapeHtml(category.id)}" ${index === 0 ? "checked" : ""}>
+        <span>
+          <b class="small">${escapeHtml(category.name)}</b>
+          <span class="small muted" style="display:block; margin-top:.2rem">${escapeHtml(category.description)}</span>
+        </span>
+      </label>`).join("");
+
+    countyEl.innerHTML = `<option value="">Select a county</option>${(booking?.counties || []).map((county) => `<option value="${escapeHtml(county)}">${escapeHtml(county)}</option>`).join("")}`;
+
+    linesEl.innerHTML = phones.map((phone, index) => `
+      <label class="checkline" style="padding:.5rem 0; border-bottom:1px solid var(--line-soft)">
+        <input type="radio" name="booking-line" value="${escapeHtml(phone.tel)}" ${index === 0 ? "checked" : ""}>
+        <span class="small mono">${escapeHtml(phone.display)}</span>
+      </label>`).join("");
+
+    directEl.innerHTML = phones.map((phone) => `
+      <div class="flex-between" style="gap:1rem">
+        <div>
+          <a class="small mono" style="color:var(--gold-ink); font-weight:700" href="tel:${escapeHtml(phone.tel)}">${escapeHtml(phone.display)}</a>
+          <p class="micro muted">Phone / WhatsApp</p>
+        </div>
+        <a class="btn btn-outline btn-sm" href="${escapeHtml(phone.whatsapp)}" target="_blank" rel="noopener noreferrer">Open</a>
+      </div>`).join("");
+
+    prepareMessage();
+  } catch (error) {
+    console.error(error);
+    toast("Booking details could not load. Please refresh.", "danger");
+  }
+</script>
+</body>
+</html>

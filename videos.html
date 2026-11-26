@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Short-form video feed · Vidambu Compass</title>
+  <meta name="description" content="Categorised clips linked from Sam Vidambu's public YouTube and TikTok channels, with honest empty states where no verified clip is published.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:70ch">
+            <p class="eyebrow">Student Compass · clips</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Short clips, when a short clip is what helps.</h1>
+            <p class="lede">Everything here links to Sam Vidambu's public channels. Categories describe the collection; individual titles are shown exactly as published.</p>
+          </div>
+          <a class="btn btn-outline" href="study-hub.html">Study hub</a>
+        </div>
+
+        <div class="card card--soft">
+          <p class="eyebrow">Channels</p>
+          <div class="cluster" style="margin-top:.7rem">
+            <a class="btn btn-outline btn-sm" id="yt-channel" href="https://www.youtube.com/@samvidambu" target="_blank" rel="noopener noreferrer">YouTube @samvidambu</a>
+            <a class="btn btn-outline btn-sm" id="tt-channel" href="https://www.tiktok.com/@samvidambu" target="_blank" rel="noopener noreferrer">TikTok @samvidambu</a>
+          </div>
+          <p class="micro muted" style="margin-top:.8rem" id="video-note">Loading source note…</p>
+        </div>
+
+        <div class="cluster" id="video-filters" role="group" aria-label="Filter clips by category"></div>
+        <div id="video-sections" class="stack stack--lg" aria-live="polite">
+          <div class="card"><p class="muted small">Loading clips…</p></div>
+        </div>
+
+        <div class="note">
+          <b>No clip for a category yet?</b> That means no verified clip has been added to it — not that a topic is unimportant. Use the channel search link in that category, or ask a human mentor in <a href="ask.html" style="color:inherit; font-weight:700">Ask Sam</a>.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml } from "./js/compass/app.js";
+  import { getVideos } from "./js/compass/content.js";
+
+  mountChrome({ active: "videos.html" });
+
+  const filtersEl = document.getElementById("video-filters");
+  const sectionsEl = document.getElementById("video-sections");
+  const noteEl = document.getElementById("video-note");
+  const ytChannel = document.getElementById("yt-channel");
+  const ttChannel = document.getElementById("tt-channel");
+
+  let data = null;
+  let activeCategory = "all";
+
+  function embedFor(item) {
+    const id = encodeURIComponent(String(item.videoId || ""));
+    if (item.platform === "tiktok") {
+      return `<iframe class="video-frame" src="https://www.tiktok.com/embed/v2/${id}" title="${escapeHtml(item.title)}" loading="lazy" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
+    }
+    return `<iframe class="video-frame" src="https://www.youtube.com/embed/${id}" title="${escapeHtml(item.title)}" loading="lazy" allowfullscreen allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  }
+
+  function render() {
+    if (!data) return;
+    const categories = data.categories || [];
+    const items = data.items || [];
+    const visibleCategories = activeCategory === "all" ? categories : categories.filter((category) => category.id === activeCategory);
+
+    sectionsEl.innerHTML = visibleCategories.map((category) => {
+      const inCategory = items.filter((item) => item.category === category.id);
+      const search = `https://www.youtube.com/@samvidambu/search?query=${encodeURIComponent(category.name)}`;
+      return `
+        <section class="stack" aria-labelledby="cat-${escapeHtml(category.id)}">
+          <div class="flex-between">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Category</p>
+              <h2 class="display" id="cat-${escapeHtml(category.id)}" style="font-size:clamp(1.6rem,3vw,2.1rem)">${escapeHtml(category.name)}</h2>
+              <p class="small muted">${escapeHtml(category.description || "")}</p>
+            </div>
+            <span class="badge">${inCategory.length} clip${inCategory.length === 1 ? "" : "s"}</span>
+          </div>
+          ${inCategory.length ? `
+            <div class="video-grid">${inCategory.map((item) => `
+              <article class="card">
+                ${embedFor(item)}
+                <h3 class="small" style="margin-top:.7rem; font-weight:700">${escapeHtml(item.title)}</h3>
+                <p class="micro muted">${item.platform === "tiktok" ? "TikTok" : "YouTube"} · as published on his channel</p>
+                <div class="cluster" style="margin-top:.7rem">
+                  <a class="btn btn-outline btn-sm" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open original</a>
+                </div>
+              </article>`).join("")}</div>` : `
+            <div class="card card--soft">
+              <p class="small muted">No verified clip has been added to this category yet.</p>
+              <div class="cluster" style="margin-top:.7rem">
+                <a class="btn btn-outline btn-sm" href="${escapeHtml(search)}" target="_blank" rel="noopener noreferrer">Search his YouTube channel</a>
+              </div>
+            </div>`}
+        </section>`;
+    }).join("");
+  }
+
+  try {
+    data = await getVideos();
+    if (data.channels?.youtube) ytChannel.href = data.channels.youtube;
+    if (data.channels?.tiktok) ttChannel.href = data.channels.tiktok;
+    noteEl.textContent = data.note || "";
+    const categories = data.categories || [];
+    filtersEl.innerHTML = [
+      `<button class="btn btn-sm ${activeCategory === "all" ? "btn-ink" : "btn-outline"}" type="button" data-category="all">All clips</button>`,
+      ...categories.map((category) => `<button class="btn btn-sm ${activeCategory === category.id ? "btn-ink" : "btn-outline"}" type="button" data-category="${escapeHtml(category.id)}">${escapeHtml(category.name)}</button>`),
+    ].join("");
+    filtersEl.querySelectorAll("[data-category]").forEach((button) => {
+      button.addEventListener("click", () => {
+        activeCategory = button.dataset.category;
+        filtersEl.querySelectorAll("[data-category]").forEach((item) => {
+          item.className = `btn btn-sm ${item.dataset.category === activeCategory ? "btn-ink" : "btn-outline"}`;
+        });
+        render();
+      });
+    });
+    render();
+  } catch (error) {
+    console.error(error);
+    sectionsEl.innerHTML = `<div class="card"><p class="muted small">Clips could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

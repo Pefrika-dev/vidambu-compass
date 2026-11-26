@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mentorship circles · Vidambu Compass</title>
+  <meta name="description" content="Small, moderated mentorship circles for exam preparation, academic consistency, confidence, career direction and leadership. Guided prompts, weekly challenges, no public rankings.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Mentorship circles</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">Small groups. Guided prompts. No public rankings.</h1>
+            <p class="lede">Circles are moderated spaces for a specific goal. Each week brings a guided prompt and a small challenge — never a leaderboard, never public shaming.</p>
+          </div>
+          <a class="btn btn-outline" href="events.html">Mentor check-ins</a>
+        </div>
+
+        <div class="note">
+          <b>Private by design.</b> Circle notes in this demo are stored on this device only and are not visible to other members. In production, circle posts are visible only to circle members and the moderator.
+        </div>
+
+        <div class="grid grid-2" id="circle-list">
+          <div class="card"><p class="muted small">Loading circles…</p></div>
+        </div>
+
+        <div class="grid grid-3">
+          <div class="card card--soft">
+            <p class="eyebrow">Guided prompts</p>
+            <p class="small muted" style="margin-top:.5rem">One focused prompt per week, designed to produce a useful reflection — not a performance.</p>
+          </div>
+          <div class="card card--soft">
+            <p class="eyebrow">Weekly challenge</p>
+            <p class="small muted" style="margin-top:.5rem">A small, completable action that connects the circle to the Daily Three.</p>
+          </div>
+          <div class="card card--soft">
+            <p class="eyebrow">Mentor check-in</p>
+            <p class="small muted" style="margin-top:.5rem">A moderator reviews the week and responds with guidance. No public scores.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, getSession, escapeHtml, toggleCircle } from "./js/compass/app.js";
+  import { getCircles } from "./js/compass/content.js";
+  import { store } from "./js/compass/store.js";
+
+  mountChrome({ active: "circles.html" });
+
+  const list = document.getElementById("circle-list");
+  const user = getSession();
+  let circles = [];
+  let memberships = store.getCircles().memberships;
+
+  function getNotes() {
+    return store.getCircleNotes();
+  }
+
+  function saveNote(circleId, text) {
+    const notes = getNotes();
+    notes[circleId] = text;
+    store.saveCircleNotes(notes);
+  }
+
+  const weekIndex = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000));
+
+  function render() {
+    if (!circles.length) {
+      list.innerHTML = `<div class="empty" style="grid-column:1/-1"><p class="muted">No circles are published yet.</p></div>`;
+      return;
+    }
+    const notes = getNotes();
+    list.innerHTML = circles.map((circle) => {
+      const joined = memberships.includes(circle.id);
+      const prompt = circle.prompts?.[weekIndex % (circle.prompts.length || 1)] || "What moved this week?";
+      return `
+        <article class="card">
+          <div class="card-head">
+            <span class="badge badge--gold">Moderated circle</span>
+            ${joined ? `<span class="badge badge--ok">Joined</span>` : `<span class="badge">Open</span>`}
+          </div>
+          <h2 class="card-title">${escapeHtml(circle.name)}</h2>
+          <p class="small muted" style="margin-top:.35rem">${escapeHtml(circle.goal)}</p>
+
+          <div class="card card--soft card--flat" style="margin-top:1rem">
+            <p class="card-kicker">This week’s prompt</p>
+            <p class="small" style="margin-top:.3rem">${escapeHtml(prompt)}</p>
+            <hr class="divider" style="margin:.8rem 0">
+            <p class="card-kicker">Weekly challenge</p>
+            <p class="small" style="margin-top:.3rem">${escapeHtml(circle.challenge)}</p>
+          </div>
+
+          ${joined ? `
+            <div class="field" style="margin-top:1rem">
+              <label for="note-${circle.id}">Your private note</label>
+              <textarea id="note-${circle.id}" rows="3" maxlength="600" placeholder="Keep a note for yourself. Not shared in this demo.">${escapeHtml(notes[circle.id] || "")}</textarea>
+              <button class="btn btn-outline btn-sm" type="button" data-save-note="${circle.id}">Save private note</button>
+            </div>
+            <button class="btn btn-ghost btn-sm" type="button" data-leave="${circle.id}" style="margin-top:.5rem">Leave circle</button>
+          ` : user?.role === "student" ? `
+            <button class="btn btn-primary btn-sm" type="button" data-join="${circle.id}" style="margin-top:1rem">Join circle</button>
+          ` : `
+            <a class="btn btn-primary btn-sm" href="auth.html?role=student&next=circles.html" style="margin-top:1rem">Sign in as a student to join</a>
+          `}
+        </article>`;
+    }).join("");
+
+    list.querySelectorAll("[data-join]").forEach((button) => {
+      button.addEventListener("click", () => {
+        memberships = toggleCircle(button.dataset.join);
+        render();
+      });
+    });
+    list.querySelectorAll("[data-leave]").forEach((button) => {
+      button.addEventListener("click", () => {
+        memberships = toggleCircle(button.dataset.leave);
+        render();
+      });
+    });
+    list.querySelectorAll("[data-save-note]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.saveNote;
+        saveNote(id, document.getElementById(`note-${id}`).value);
+        button.textContent = "Saved";
+        window.setTimeout(() => { button.textContent = "Save private note"; }, 1600);
+      });
+    });
+  }
+
+  try {
+    circles = await getCircles();
+    render();
+  } catch (error) {
+    console.error(error);
+    list.innerHTML = `<div class="empty" style="grid-column:1/-1"><p class="muted">Circles could not load. Please refresh.</p></div>`;
+  }
+</script>
+</body>
+</html>

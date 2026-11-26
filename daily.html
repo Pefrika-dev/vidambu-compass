@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Three · Vidambu Compass</title>
+  <meta name="description" content="Your Daily Three: the smallest useful actions for the current week, with reflection and evidence capture.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading today’s focus…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate,
+    setActionCompleted, addReflection, addEvidence, fileToDataUrl, seedSampleData, toast,
+    stepSourceLabel,
+  } from "./js/compass/app.js";
+  import { store } from "./js/compass/store.js";
+  import { dailyThree, computeNextStep, missedActionCount } from "./js/compass/plan.js";
+
+  mountChrome({ active: "daily.html" });
+  const user = requireAuth(["student"]);
+  const app = document.getElementById("app");
+  let viewWeek = null;
+
+  const today = new Intl.DateTimeFormat("en-GB", {
+    weekday: "long", day: "numeric", month: "long",
+  }).format(new Date());
+
+  function emptyState() {
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="stack stack--sm">
+          <p class="eyebrow">Daily Three</p>
+          <h1 class="display">No plan yet.</h1>
+          <p class="lede">Your Daily Three comes from your blueprint. Start with the assessment, or load sample data to explore the flow.</p>
+        </div>
+        <div class="cluster">
+          <a class="btn btn-primary" href="assessment.html">Start assessment</a>
+          <button class="btn btn-outline" type="button" id="seed-sample">Load sample data</button>
+        </div>
+      </div>`;
+    document.getElementById("seed-sample").addEventListener("click", async () => {
+      await seedSampleData();
+      viewWeek = null;
+      render();
+    });
+  }
+
+  function render() {
+    const record = getStudentRecord();
+    if (!record.program) {
+      emptyState();
+      return;
+    }
+    const stats = progressStats(record.program, record.completions);
+    if (viewWeek === null) viewWeek = stats.currentWeek;
+    const week = record.program.weeks.find((item) => item.week === viewWeek) || record.program.weeks[0];
+    const pending = dailyThree(week.actions, Object.keys(record.completions));
+    const weekComplete = week.actions.every((action) => record.completions[action.id]);
+    const latestFeedback = [...record.feedback].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).at(-1) || null;
+    const latestReflection = [...record.reflections].sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).at(-1) || null;
+    const missedCount = missedActionCount(record.program, record.completions, stats.currentWeek);
+    const nextStep = computeNextStep({
+      currentWeek: stats.currentWeek,
+      missedCount,
+      feedback: latestFeedback,
+      priorities: record.blueprint?.priorities || [],
+      reflection: latestReflection?.text,
+      difficulty: latestReflection?.difficulty,
+    });
+    const weekReflections = record.reflections.filter((item) => item.week === week.week);
+    const weekEvidence = record.evidence.filter((item) => item.week === week.week);
+    const nextWeek = record.program.weeks.find((item) => item.week === week.week + 1);
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Daily Three · ${escapeHtml(today)}</p>
+            <h1 class="display" style="font-size:clamp(2.1rem,4.8vw,3.2rem)">${escapeHtml(week.theme)}</h1>
+            <p class="lede">Week ${week.week} of 12 · ${weekComplete ? "complete" : `${pending.length} open action${pending.length === 1 ? "" : "s"}`}</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-outline" href="program.html">Full plan</a>
+            <a class="btn btn-primary" href="story.html">Growth story</a>
+          </div>
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack stack--lg">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">The smallest useful actions</p>
+                  <h2 class="card-title">Today’s three</h2>
+                </div>
+                <span class="badge ${weekComplete ? "badge--ok" : "badge--gold"}">${weekComplete ? "Complete" : "In progress"}</span>
+              </div>
+              <div class="stack stack--sm">
+                ${week.actions.map((action) => `
+                  <label class="task ${record.completions[action.id] ? "is-done" : ""}" style="cursor:pointer">
+                    <input type="checkbox" data-action="${action.id}" data-week="${week.week}" ${record.completions[action.id] ? "checked" : ""}>
+                    <span class="task-title">${escapeHtml(action.title)}</span>
+                  </label>`).join("")}
+              </div>
+              ${weekComplete ? `
+                <div class="note note--ok" style="margin-top:1rem">
+                  <b>Week ${week.week} is complete.</b> Rest is part of the plan. Add a reflection while it is fresh, or move on when you are ready.
+                  ${nextWeek ? `<div style="margin-top:.7rem"><button class="btn btn-primary btn-sm" type="button" id="next-week">Start week ${nextWeek.week}: ${escapeHtml(nextWeek.theme)}</button></div>` : ""}
+                </div>` : `
+                <p class="micro muted" style="margin-top:1rem">If a day slips, do not restart the week. Complete one small action and continue — the plan adapts.</p>`}
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Weekly check-in</p>
+                  <h2 class="card-title">Reflection</h2>
+                </div>
+                <span class="badge">${weekReflections.length ? "Saved" : "Optional"}</span>
+              </div>
+              <p class="small muted" style="margin-bottom:.8rem">${escapeHtml(week.reflection || week.reflectionPrompt || "What moved this week?")}</p>
+              ${weekReflections.map((item) => `
+                <div class="card card--soft card--flat" style="margin-bottom:.7rem">
+                  <p class="small">${escapeHtml(item.text)}</p>
+                  <p class="micro muted" style="margin-top:.4rem">${fmtDate(item.createdAt, { short: true })} · ${item.difficulty ? `difficulty ${item.difficulty}/5 · ` : ""}${item.shareWithMentor ? "shared with mentor" : "private"}</p>
+                </div>`).join("")}
+              <form id="reflection-form" class="stack">
+                <div class="field">
+                  <label for="reflection-text">Write a short reflection</label>
+                  <textarea id="reflection-text" name="reflection" rows="4" maxlength="1200" placeholder="What worked? What stalled? What will you adjust?" required></textarea>
+                  <p class="hint">Private by default. Only shared with a mentor when you tick the box below.</p>
+                </div>
+                <div class="field">
+                  <label for="reflection-difficulty">How difficult did this week feel?</label>
+                  <select id="reflection-difficulty">
+                    <option value="5">5 · Easy — I held the rhythm</option>
+                    <option value="4">4 · Manageable</option>
+                    <option value="3" selected>3 · Steady</option>
+                    <option value="2">2 · Hard — I struggled</option>
+                    <option value="1">1 · Very hard — I need a lighter plan</option>
+                  </select>
+                  <p class="hint">A hard week changes the next step. It never lowers a verdict about you.</p>
+                </div>
+                <label class="checkline">
+                  <input type="checkbox" id="share-reflection">
+                  <span>Share this reflection with my mentor for feedback.</span>
+                </label>
+                <div><button class="btn btn-ink btn-sm" type="submit">Save reflection</button></div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Proof of progress</p>
+                  <h2 class="card-title">Add evidence</h2>
+                </div>
+                <span class="badge">${weekEvidence.length} this week</span>
+              </div>
+              <form id="evidence-form" class="stack">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="evidence-title">What did you produce?</label>
+                    <input id="evidence-title" type="text" maxlength="120" placeholder="e.g. Timed Chemistry paper" required>
+                  </div>
+                  <div class="field">
+                    <label for="evidence-type">Type</label>
+                    <select id="evidence-type">
+                      <option value="note">Note / text</option>
+                      <option value="document">Document</option>
+                      <option value="photo">Photo</option>
+                      <option value="audio">Audio</option>
+                    </select>
+                  </div>
+                  <div class="field span-2">
+                    <label for="evidence-note">What does it show?</label>
+                    <textarea id="evidence-note" rows="3" maxlength="600" placeholder="Score, feedback received, what you will change next time…"></textarea>
+                  </div>
+                  <div class="field span-2">
+                    <label for="evidence-file">Attach a file (optional)</label>
+                    <input id="evidence-file" type="file" accept="image/*,audio/*,.pdf,.doc,.docx,.txt">
+                    <p class="hint">Files under 700 KB are kept in this browser only. Larger files save the note without the attachment.</p>
+                  </div>
+                </div>
+                <div><button class="btn btn-primary btn-sm" type="submit">Save evidence</button></div>
+              </form>
+              ${weekEvidence.length ? `<div class="stack stack--sm" style="margin-top:1.1rem">
+                ${weekEvidence.slice().reverse().map((item) => `
+                  <div class="card card--soft card--flat">
+                    <div class="flex-between">
+                      <p class="small" style="font-weight:700">${escapeHtml(item.title)}</p>
+                      <span class="badge">${escapeHtml(item.type)}</span>
+                    </div>
+                    ${item.note ? `<p class="small muted" style="margin-top:.3rem">${escapeHtml(item.note)}</p>` : ""}
+                    <p class="micro muted" style="margin-top:.3rem">${fmtDate(item.createdAt, { short: true })}${item.fileName ? ` · ${escapeHtml(item.fileName)}` : ""}</p>
+                  </div>`).join("")}
+              </div>` : ""}
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--dark">
+              <p class="eyebrow on-dark">Next step</p>
+              <p style="font-weight:700; margin-top:.6rem">${escapeHtml(nextStep.action)}</p>
+              <p class="small" style="color:rgba(246,240,228,.7); margin-top:.4rem">${escapeHtml(nextStep.reason)}</p>
+              <p class="micro" style="color:rgba(246,240,228,.5); margin-top:.5rem">Source: ${escapeHtml(stepSourceLabel(nextStep.source))}</p>
+            </div>
+
+            ${week.mentorNote ? `
+              <div class="card card--gold">
+                <p class="eyebrow">Mentor adjustment</p>
+                <p class="small" style="margin-top:.5rem">${escapeHtml(week.mentorNote)}</p>
+                <p class="micro muted" style="margin-top:.4rem">This week’s actions already reflect the mentor’s review.</p>
+              </div>` : ""}
+
+            <div class="card">
+              <p class="eyebrow">Week at a glance</p>
+              <ul class="stack stack--sm" style="margin-top:.7rem">
+                ${week.actions.map((action) => `
+                  <li class="flex-between" style="gap:.6rem">
+                    <span class="small">${escapeHtml(action.title)}</span>
+                    <span class="badge ${record.completions[action.id] ? "badge--ok" : ""}">${record.completions[action.id] ? "Done" : "Open"}</span>
+                  </li>`).join("")}
+              </ul>
+              <hr class="divider" style="margin:1rem 0">
+              <p class="micro muted">Mentor check-in: ${week.mentorCheckIn ? `<b>recommended this week</b>` : "optional"}.</p>
+            </div>
+
+            <div class="card card--gold">
+              <p class="eyebrow">If you miss a day</p>
+              <p class="small" style="margin-top:.5rem">Log the miss, shrink the next action, and continue. A missed day is information — not a verdict.</p>
+            </div>
+          </aside>
+        </div>
+      </div>`;
+
+    app.querySelectorAll("[data-action]").forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        setActionCompleted(checkbox.dataset.action, Number(checkbox.dataset.week), checkbox.checked);
+        toast(checkbox.checked ? "Action completed." : "Action reopened.", "ok");
+        render();
+      });
+    });
+
+    document.getElementById("next-week")?.addEventListener("click", () => {
+      viewWeek = nextWeek.week;
+      render();
+    });
+
+    document.getElementById("reflection-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const text = document.getElementById("reflection-text").value.trim();
+      if (!text) {
+        toast("Write a short reflection first.", "danger");
+        return;
+      }
+      const item = addReflection({
+        week: week.week,
+        text,
+        shareWithMentor: document.getElementById("share-reflection").checked,
+        difficulty: document.getElementById("reflection-difficulty").value,
+      });
+      if (store.getReflections().items.some((saved) => saved.id === item.id)) {
+        toast("Reflection saved. Your next step will reflect how the week felt.", "ok");
+      } else {
+        toast("Reflection could not be saved. Browser storage may be full.", "danger");
+      }
+      render();
+    });
+
+    document.getElementById("evidence-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const title = document.getElementById("evidence-title").value.trim();
+      if (!title) {
+        toast("Add a title for your evidence.", "danger");
+        return;
+      }
+      const file = document.getElementById("evidence-file").files[0] || null;
+      let dataUrl = "";
+      let note = document.getElementById("evidence-note").value.trim();
+      if (file) {
+        dataUrl = (await fileToDataUrl(file)) || "";
+        if (!dataUrl) {
+          note = `${note}${note ? " " : ""}(Attachment not stored locally: file exceeded the 700 KB demo limit.)`;
+        }
+      }
+      const item = addEvidence({
+        week: week.week,
+        title,
+        note,
+        type: document.getElementById("evidence-type").value,
+        fileName: file ? file.name : "",
+        dataUrl,
+      });
+      if (store.getEvidence().items.some((saved) => saved.id === item.id)) {
+        toast("Evidence saved to your growth story.", "ok");
+      } else {
+        toast("Evidence could not be saved. Browser storage may be full.", "danger");
+      }
+      render();
+    });
+  }
+
+  if (user) render();
+</script>
+</body>
+</html>

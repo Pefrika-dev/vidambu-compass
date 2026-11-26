@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Target &amp; revision planner · Vidambu Compass</title>
+  <meta name="description" content="Set a realistic KCSE or CBE target from your current grades and print a weekly revision plan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm" style="max-width:70ch">
+            <p class="eyebrow">Student Compass · planner</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">From your current grade to a target you can work toward.</h1>
+            <p class="lede">Enter a few honest numbers. The planner sorts your weakest subjects first, allocates weekly hours, and gives you a plan to print or save as a PDF.</p>
+          </div>
+          <a class="btn btn-outline" href="study-hub.html">Study hub</a>
+        </div>
+
+        <div class="note note--danger" id="planner-caveat">
+          <b>Planning aid only.</b> Grade bands are illustrative. Confirm current requirements with KNEC, KICD or your school. This tool does not predict or guarantee a result.
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack">
+            <div class="card">
+              <form id="planner-form" class="stack">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="plan-system">Assessment system</label>
+                    <select id="plan-system">
+                      <option value="kcse">KCSE grade bands</option>
+                      <option value="cbe">CBE competency levels</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="plan-weeks">Weeks until review</label>
+                    <input id="plan-weeks" type="number" min="1" max="52" value="8" required>
+                  </div>
+                  <div class="field">
+                    <label for="plan-current">Current level</label>
+                    <select id="plan-current" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="plan-target">Target level</label>
+                    <select id="plan-target" required></select>
+                  </div>
+                  <div class="field span-2">
+                    <label for="plan-hours">Study hours available per week</label>
+                    <input id="plan-hours" type="number" min="1" max="20" value="6" required>
+                  </div>
+                </div>
+
+                <hr class="divider">
+                <div class="flex-between">
+                  <div>
+                    <p class="card-kicker">Your subjects</p>
+                    <p class="micro muted">Add a recent percentage for up to four subjects.</p>
+                  </div>
+                  <button class="btn btn-outline btn-sm" type="button" id="add-subject">+ Add subject</button>
+                </div>
+                <div class="stack stack--sm" id="subject-rows"></div>
+
+                <div><button class="btn btn-primary" type="submit" id="plan-generate">Build my revision plan</button></div>
+              </form>
+            </div>
+
+            <div class="card card--soft no-print">
+              <p class="eyebrow">How to use it</p>
+              <p class="small muted" style="margin-top:.5rem">Be honest about your current level. A smaller gap with real evidence beats an ambitious guess. Review the plan every fourth week and adjust it with a mentor.</p>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card print-area" id="plan-result" hidden>
+              <div class="card-head no-print">
+                <div>
+                  <p class="card-kicker">Your plan</p>
+                  <h2 class="card-title">Weekly allocation</h2>
+                </div>
+                <span class="badge badge--gold" id="plan-badge">Draft</span>
+              </div>
+              <div id="plan-content"></div>
+              <div class="cluster no-print" style="margin-top:1.2rem">
+                <button class="btn btn-primary btn-sm" type="button" id="plan-print">Print / save as PDF</button>
+                <button class="btn btn-outline btn-sm" type="button" id="plan-download">Download text</button>
+              </div>
+            </div>
+            <div class="card card--gold" id="plan-empty">
+              <p class="eyebrow">Nothing generated yet</p>
+              <p class="small muted" style="margin-top:.5rem">Your plan will appear here. It stays in this browser until you download or print it.</p>
+              <div class="cluster" style="margin-top:.8rem">
+                <a class="btn btn-outline btn-sm" href="retention.html">Retention habits</a>
+                <a class="btn btn-outline btn-sm" href="guides.html">Subject guides</a>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml, downloadFile, toast } from "./js/compass/app.js";
+  import { getStudy } from "./js/compass/content.js";
+  import { buildRevisionPlan, formatPlanText } from "./js/compass/planner.js";
+
+  mountChrome({ active: "planner.html" });
+
+  const form = document.getElementById("planner-form");
+  const systemEl = document.getElementById("plan-system");
+  const currentEl = document.getElementById("plan-current");
+  const targetEl = document.getElementById("plan-target");
+  const hoursEl = document.getElementById("plan-hours");
+  const weeksEl = document.getElementById("plan-weeks");
+  const rowsEl = document.getElementById("subject-rows");
+  const addBtn = document.getElementById("add-subject");
+  const resultEl = document.getElementById("plan-result");
+  const emptyEl = document.getElementById("plan-empty");
+  const contentEl = document.getElementById("plan-content");
+  const badgeEl = document.getElementById("plan-badge");
+  const caveatEl = document.getElementById("planner-caveat");
+
+  let plannerConfig = null;
+  let lastPlan = null;
+  let lastLabel = "";
+
+  function activeBands() {
+    if (systemEl.value === "cbe") {
+      return (plannerConfig.cbe || []).map((level, index) => ({
+        grade: level.level,
+        label: level.label,
+        min: 0,
+        max: 0,
+        points: Math.max(1, 4 - index),
+      }));
+    }
+    return plannerConfig.kcse || [];
+  }
+
+  function optionLabel(band) {
+    if (systemEl.value === "cbe") return band.label ? `${band.grade} — ${band.label}` : String(band.grade);
+    return `${band.grade} (${band.min}–${band.max})`;
+  }
+
+  function fillGrades() {
+    if (!plannerConfig) return;
+    const bands = activeBands();
+    const options = bands.map((band) => `<option value="${escapeHtml(band.grade)}">${escapeHtml(optionLabel(band))}</option>`).join("");
+    currentEl.innerHTML = options;
+    targetEl.innerHTML = options;
+    if (bands.length > 1) {
+      currentEl.selectedIndex = Math.min(4, bands.length - 1);
+      targetEl.selectedIndex = Math.min(2, bands.length - 1);
+    }
+  }
+
+  function subjectRow(index = 0) {
+    const options = (plannerConfig.subjects || []).map((subject) => `<option value="${escapeHtml(subject)}">${escapeHtml(subject)}</option>`).join("");
+    const row = document.createElement("div");
+    row.className = "form-grid";
+    row.dataset.subjectRow = "";
+    row.innerHTML = `
+      <div class="field">
+        <label class="micro">Subject ${index + 1}</label>
+        <select class="row-subject" aria-label="Subject ${index + 1}">${options}</select>
+      </div>
+      <div class="field">
+        <label class="micro">Recent score (%)</label>
+        <input class="row-score" type="number" min="0" max="100" placeholder="e.g. 58" aria-label="Recent score for subject ${index + 1}">
+      </div>`;
+    const dropdown = row.querySelector(".row-subject");
+    if (dropdown.options.length > 1) dropdown.selectedIndex = index % dropdown.options.length;
+    return row;
+  }
+
+  systemEl.addEventListener("change", () => {
+    fillGrades();
+    caveatEl.innerHTML = systemEl.value === "cbe"
+      ? `<b>Planning aid only.</b> Competency levels are illustrative. Confirm current CBE requirements with KICD or your school. This tool does not predict or guarantee a result.`
+      : `<b>Planning aid only.</b> KCSE grade bands are illustrative. Confirm current requirements with KNEC or your school. This tool does not predict or guarantee a result.`;
+  });
+
+  addBtn.addEventListener("click", () => {
+    const count = rowsEl.querySelectorAll("[data-subject-row]").length;
+    if (count >= 4) {
+      toast("Four subjects is enough for one planning cycle.", "info");
+      return;
+    }
+    rowsEl.appendChild(subjectRow(count));
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const subjects = [...rowsEl.querySelectorAll("[data-subject-row]")].map((row) => ({
+      name: row.querySelector(".row-subject").value,
+      score: row.querySelector(".row-score").value,
+    })).filter((item) => item.name && item.score !== "");
+    if (!subjects.length) {
+      toast("Add at least one subject with a recent score.", "danger");
+      return;
+    }
+    const system = systemEl.value;
+    const bands = activeBands();
+    const plan = buildRevisionPlan({
+      currentGrade: currentEl.value,
+      targetGrade: targetEl.value,
+      bands,
+      subjects,
+      hoursPerWeek: hoursEl.value,
+      weeks: weeksEl.value,
+      system,
+    });
+    const currentBand = bands.find((band) => band.grade === currentEl.value);
+    const targetBand = bands.find((band) => band.grade === targetEl.value);
+    lastPlan = plan;
+    lastLabel = `${targetBand?.label || targetEl.value} (from ${currentBand?.label || currentEl.value})`;
+
+    const gapLine = plan.pointGap === null ? "" : system === "cbe"
+      ? `<div class="flex-between"><span class="small">Illustrative level steps</span><span class="mono">${plan.pointGap}</span></div>`
+      : `<div class="flex-between"><span class="small">Illustrative points gap</span><span class="mono">${plan.pointGap}</span></div>`;
+
+    contentEl.innerHTML = `
+      <div class="stack stack--sm">
+        <div class="flex-between"><span class="small">Current</span><span class="mono">${escapeHtml(optionLabel(currentBand || { grade: currentEl.value }))}</span></div>
+        <div class="flex-between"><span class="small">Target</span><span class="mono">${escapeHtml(optionLabel(targetBand || { grade: targetEl.value }))}</span></div>
+        ${gapLine}
+        <div class="flex-between"><span class="small">Review cycle</span><span class="mono">${plan.weeks} weeks</span></div>
+      </div>
+      <hr class="divider" style="margin:1rem 0">
+      <p class="card-kicker">Weekly hours by priority</p>
+      <div class="table-wrap" style="margin-top:.6rem"><table class="table">
+        <thead><tr><th>Priority</th><th>Subject</th><th>Current</th><th>Hours / week</th></tr></thead>
+        <tbody>${plan.allocation.map((item) => `
+          <tr><td class="mono">${item.priority}</td><td><b>${escapeHtml(item.name)}</b></td><td>${Number(item.score)}%</td><td class="mono">${item.hoursPerWeek}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <p class="card-kicker" style="margin-top:1.1rem">Checkpoints</p>
+      <ul class="stack stack--sm small" style="margin-top:.5rem; list-style:disc; padding-left:1.1rem">
+        ${plan.checkpoints.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}
+      </ul>
+      <div class="note" style="margin-top:1rem"><b>Remember.</b> ${escapeHtml(plan.caveat)} This plan is not a prediction or a guarantee of grades.</div>`;
+    badgeEl.textContent = `${plan.weeks} weeks`;
+    resultEl.hidden = false;
+    emptyEl.hidden = true;
+    resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
+
+  document.getElementById("plan-print").addEventListener("click", () => window.print());
+  document.getElementById("plan-download").addEventListener("click", () => {
+    if (!lastPlan) return;
+    downloadFile("vidambu-compass-revision-plan.txt", formatPlanText(lastPlan, { targetLabel: lastLabel }), "text/plain");
+    toast("Plan downloaded.", "ok");
+  });
+
+  try {
+    const study = await getStudy();
+    plannerConfig = study?.planner || { kcse: [], cbe: [], subjects: [] };
+    fillGrades();
+    rowsEl.appendChild(subjectRow(0));
+    rowsEl.appendChild(subjectRow(1));
+  } catch (error) {
+    console.error(error);
+    toast("The planner could not load its grade bands. Please refresh.", "danger");
+  }
+</script>
+</body>
+</html>

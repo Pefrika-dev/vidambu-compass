@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The 12-week path · Vidambu Compass</title>
+  <meta name="description" content="Your 12-week Ascension Path: a weekly growth theme, three manageable actions, reflection prompts, resources and optional mentor check-ins.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading your path…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate,
+    setActionCompleted, seedSampleData, toast,
+  } from "./js/compass/app.js";
+  import { getResources } from "./js/compass/content.js";
+
+  mountChrome({ active: "program.html" });
+  const user = requireAuth(["student"]);
+  const app = document.getElementById("app");
+  let openWeek = null;
+
+  async function render() {
+    const record = getStudentRecord();
+    if (!record.program || !record.blueprint) {
+      app.innerHTML = `
+        <div class="stack stack--lg">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Ascension Path</p>
+            <h1 class="display">Your 12 weeks start with a blueprint.</h1>
+            <p class="lede">Complete the Clarity Assessment to generate a path built around your priorities.</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-primary" href="assessment.html">Start assessment</a>
+            <button class="btn btn-outline" type="button" id="seed-sample">Load sample data</button>
+          </div>
+        </div>`;
+      document.getElementById("seed-sample").addEventListener("click", async () => {
+        await seedSampleData();
+        openWeek = null;
+        render();
+      });
+      return;
+    }
+
+    const stats = progressStats(record.program, record.completions);
+    if (openWeek === null) openWeek = stats.currentWeek;
+    let resources = [];
+    try {
+      resources = await getResources();
+    } catch (error) {
+      console.error(error);
+    }
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">The 12-week Ascension Path</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">${escapeHtml(record.blueprint.recommendedPath.title)}</h1>
+            <p class="lede">Weeks advance as you complete the three actions. Revisit any week; the plan adapts to your reflections and mentor feedback.</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-primary" href="daily.html">Today’s Daily Three</a>
+            <a class="btn btn-outline" href="story.html">Growth story</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:.6rem">
+            <div class="cluster">
+              <span class="badge badge--gold">Week ${stats.currentWeek} of 12</span>
+              <span class="small muted">${stats.done} of ${stats.total} actions complete</span>
+            </div>
+            <span class="mono small">${stats.percent}%</span>
+          </div>
+          <div class="bar"><span style="width:${stats.percent}%"></span></div>
+          <div class="cluster" style="margin-top:1rem">
+            ${record.blueprint.priorities.map((priority, index) => `<span class="pill"><b class="mono" style="color:var(--gold-ink)">0${index + 1}</b> ${escapeHtml(priority.label)}</span>`).join("")}
+          </div>
+        </div>
+
+        ${record.program.weeks.some((week) => week.mentorNote) ? `
+          <div class="note">
+            <b>Mentor-adjusted plan.</b> A mentor review changed one or more cycles. The affected weeks are marked in the list below; the mentor’s note appears inside each adjusted week.
+          </div>` : ""}
+
+        <div>
+          ${record.program.weeks.map((week) => {
+            const complete = week.actions.every((action) => record.completions[action.id]);
+            const isCurrent = week.week === stats.currentWeek;
+            const doneCount = week.actions.filter((action) => record.completions[action.id]).length;
+            const reflection = record.reflections.find((item) => item.week === week.week);
+            const resource = resources.length ? resources[(week.week - 1) % resources.length] : null;
+            return `
+              <details class="week ${complete ? "is-complete" : ""} ${isCurrent ? "is-current" : ""}" ${week.week === openWeek ? "open" : ""} data-week="${week.week}">
+                <summary>
+                  <span class="week-index">${complete ? "✓" : String(week.week).padStart(2, "0")}</span>
+                  <span style="flex:1">
+                    <span class="week-title">${escapeHtml(week.theme)}</span>
+                    <span class="micro muted" style="display:block">${doneCount}/${week.actions.length} actions · week ${week.week}${week.mentorCheckIn ? " · mentor check-in" : ""}${week.mentorNote ? " · mentor-adjusted" : ""}</span>
+                  </span>
+                  ${complete ? `<span class="badge badge--ok">Complete</span>` : isCurrent ? `<span class="badge badge--gold">Current</span>` : `<span class="badge">Upcoming</span>`}
+                </summary>
+                <div class="week-body">
+                  ${week.mentorNote ? `
+                    <div class="note" style="margin-bottom:1rem">
+                      <b>Mentor adjustment.</b> ${escapeHtml(week.mentorNote)}
+                    </div>` : ""}
+                  <div class="stack stack--sm">
+                    ${week.actions.map((action) => `
+                      <label class="task ${record.completions[action.id] ? "is-done" : ""}" style="cursor:pointer">
+                        <input type="checkbox" data-action="${action.id}" data-week="${week.week}" ${record.completions[action.id] ? "checked" : ""}>
+                        <span class="task-title">${escapeHtml(action.title)}</span>
+                      </label>`).join("")}
+                  </div>
+                  <div class="grid grid-2" style="margin-top:1rem">
+                    <div class="card card--soft card--flat">
+                      <p class="card-kicker">Reflection prompt</p>
+                      <p class="small" style="margin-top:.35rem">${escapeHtml(week.reflection || week.reflectionPrompt || "")}</p>
+                      <p class="micro muted" style="margin-top:.5rem">${reflection ? `Saved ${fmtDate(reflection.createdAt, { short: true })}${reflection.difficulty ? ` · difficulty ${reflection.difficulty}/5` : ""}${reflection.shareWithMentor ? " · shared with mentor" : " · private"}` : "Not written yet."}</p>
+                    </div>
+                    <div class="card card--soft card--flat">
+                      <p class="card-kicker">Suggested resource</p>
+                      ${resource ? `
+                        <p class="small" style="margin-top:.35rem"><b>${escapeHtml(resource.title)}</b></p>
+                        <p class="micro muted">${escapeHtml(resource.type)} · ${resource.minutes} min</p>
+                        <a class="small" href="resources.html" style="color:var(--gold-ink); font-weight:700; text-decoration:none; display:inline-block; margin-top:.5rem">Open library →</a>` : `<p class="small muted" style="margin-top:.35rem">Resource library unavailable.</p>`}
+                    </div>
+                  </div>
+                  <div class="cluster" style="margin-top:.9rem">
+                    <a class="btn btn-outline btn-sm" href="daily.html">Work on this week</a>
+                    ${week.mentorCheckIn ? `<span class="badge badge--warn">Mentor check-in recommended</span>` : `<span class="badge">Check-in optional</span>`}
+                  </div>
+                </div>
+              </details>`;
+          }).join("")}
+        </div>
+
+        <div class="note">
+          <b>How adaptation works.</b> Completing actions moves the current week forward. Missed actions stay visible without shame. Mentor feedback can increase or decrease the depth of the next cycle.
+        </div>
+      </div>`;
+
+    app.querySelectorAll("details.week").forEach((details) => {
+      details.addEventListener("toggle", () => {
+        if (details.open) openWeek = Number(details.dataset.week);
+      });
+    });
+
+    app.querySelectorAll("[data-action]").forEach((checkbox) => {
+      checkbox.addEventListener("change", () => {
+        openWeek = Number(checkbox.dataset.week);
+        setActionCompleted(checkbox.dataset.action, Number(checkbox.dataset.week), checkbox.checked);
+        toast(checkbox.checked ? "Action completed." : "Action reopened.", "ok");
+        render();
+      });
+    });
+  }
+
+  if (user) render();
+</script>
+</body>
+</html>

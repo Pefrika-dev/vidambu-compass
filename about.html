@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Sam · Vidambu Compass</title>
+  <meta name="description" content="About Sam Vidambu: Kenyan academic mentor, strategist, author and motivational speaker, and the mentorship practice behind Vidambu Compass.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div class="stack stack--lg">
+        <div class="stack stack--sm" style="max-width:72ch">
+          <p class="eyebrow">About Sam</p>
+          <h1 class="display" id="sam-name" style="font-size:clamp(2.4rem,5.6vw,3.9rem)">Sam Vidambu</h1>
+          <p class="lede" id="sam-headline">Loading the approved biography…</p>
+          <p class="small muted" id="sam-intro"></p>
+        </div>
+
+        <div class="grid grid-2" style="gap:3rem; align-items:start">
+          <div class="stack" id="sam-career" aria-label="Career and leadership roles">
+            <div class="card"><p class="muted small">Loading roles…</p></div>
+          </div>
+          <div class="stack">
+            <div class="card card--dark">
+              <p class="eyebrow on-dark">The person behind the system</p>
+              <p class="display" style="font-size:1.8rem; margin:.6rem 0 .9rem; color:var(--gold-2)">Know your direction. Follow your plan. Prove your progress.</p>
+              <p class="small" style="color:rgba(246,240,228,.78)">Vidambu Compass is the operating system built around this practice. It turns the guidance Sam gives in schools, homes and candidate sessions into a path a student can follow — and evidence a mentor can verify.</p>
+            </div>
+            <div class="card card--soft">
+              <p class="eyebrow">About this biography</p>
+              <p class="small muted" style="margin-top:.5rem">These details are published from Sam Vidambu's official profile. Student outcomes are never invented here: progress appears only as private, mentor-verified evidence.</p>
+              <hr class="divider" style="margin:.9rem 0">
+              <p class="micro muted">This site is a mentorship operating system, not a conventional speaker website. See <a href="method.html" style="color:var(--gold-ink); font-weight:700">the method</a> for the boundaries.</p>
+            </div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="stack stack--sm" style="max-width:64ch">
+          <p class="eyebrow">Core mentorship programs</p>
+          <h2 class="display" style="font-size:clamp(1.9rem,4vw,2.7rem)">How the work happens in person.</h2>
+          <p class="lede">These are the programs Vidambu Compass turns into a trackable system.</p>
+        </div>
+        <div class="grid grid-3" id="sam-programs" aria-label="Core mentorship programs">
+          <div class="card"><p class="muted small">Loading programs…</p></div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="grid grid-2" style="gap:3rem; align-items:start">
+          <div class="stack">
+            <div class="stack stack--sm">
+              <p class="eyebrow">Online presence</p>
+              <h2 class="display" style="font-size:clamp(1.8rem,3.6vw,2.5rem)">Where the work is shared.</h2>
+            </div>
+            <div class="stack stack--sm" id="sam-online" aria-label="Online channels">
+              <div class="card"><p class="muted small">Loading channels…</p></div>
+            </div>
+          </div>
+          <div class="card card--gold" id="sam-contact" aria-label="Booking and inquiries">
+            <p class="eyebrow">Booking &amp; inquiries</p>
+            <h2 class="display" style="font-size:1.9rem; margin:.5rem 0 .7rem">Talk to Sam directly.</h2>
+            <p class="small muted">Loading contact details…</p>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div class="card card--dark">
+          <div class="flex-between">
+            <div class="stack stack--sm" style="max-width:56ch">
+              <p class="eyebrow on-dark">From practice to system</p>
+              <h2 class="display" style="font-size:clamp(1.7rem,3.4vw,2.3rem)">The method turns this work into a plan a student can actually follow.</h2>
+            </div>
+            <div class="cluster">
+              <a class="btn btn-primary" href="assessment.html">Start the assessment</a>
+              <a class="btn btn-light" href="booking.html">Book a session</a>
+              <a class="btn btn-light" href="method.html">See the method</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import { mountChrome, escapeHtml } from "./js/compass/app.js";
+  import { getSam } from "./js/compass/content.js";
+
+  mountChrome({ active: "about.html" });
+
+  const nameEl = document.getElementById("sam-name");
+  const headlineEl = document.getElementById("sam-headline");
+  const introEl = document.getElementById("sam-intro");
+  const careerEl = document.getElementById("sam-career");
+  const programsEl = document.getElementById("sam-programs");
+  const onlineEl = document.getElementById("sam-online");
+  const contactEl = document.getElementById("sam-contact");
+
+  try {
+    const sam = await getSam();
+    if (!sam) throw new Error("No approved biography is published.");
+
+    document.title = `About ${sam.name} · Vidambu Compass`;
+    nameEl.textContent = sam.name;
+    headlineEl.textContent = sam.headline;
+    introEl.textContent = sam.intro;
+
+    careerEl.innerHTML = `
+      <div class="flex-between" style="margin-bottom:.2rem">
+        <p class="eyebrow">Career &amp; leadership roles</p>
+        <span class="badge badge--gold">${sam.career.length} roles</span>
+      </div>
+      ${sam.career.map((item, index) => `
+        <article class="card card--flat">
+          <div class="card-head">
+            <h3 class="card-title" style="font-size:1.15rem">${escapeHtml(item.organisation)}</h3>
+            <span class="badge">${String(index + 1).padStart(2, "0")}</span>
+          </div>
+          <p class="small" style="font-weight:700; color:var(--gold-ink)">${escapeHtml(item.role)}</p>
+          <p class="small muted" style="margin-top:.35rem">${escapeHtml(item.text)}</p>
+        </article>`).join("")}`;
+
+    programsEl.innerHTML = sam.programs.map((program) => `
+      <article class="card">
+        <span class="badge badge--gold">Program</span>
+        <h3 class="card-title" style="margin:.6rem 0 .4rem">${escapeHtml(program.name)}</h3>
+        <p class="small muted">${escapeHtml(program.text)}</p>
+      </article>`).join("");
+
+    onlineEl.innerHTML = sam.online.map((channel) => `
+      <article class="card card--flat">
+        <div class="flex-between" style="gap:1rem">
+          <div>
+            <p class="small" style="font-weight:700">${escapeHtml(channel.channel)}</p>
+            <p class="small muted" style="margin-top:.3rem">${escapeHtml(channel.detail)}</p>
+          </div>
+          ${channel.url ? `<a class="btn btn-outline btn-sm" href="${escapeHtml(channel.url)}" target="_blank" rel="noopener noreferrer">Open</a>` : ""}
+        </div>
+      </article>`).join("");
+
+    contactEl.innerHTML = `
+      <p class="eyebrow">Booking &amp; inquiries</p>
+      <h2 class="display" style="font-size:1.9rem; margin:.5rem 0 .7rem">Talk to Sam directly.</h2>
+      <p class="small muted">${escapeHtml(sam.contact.note)}</p>
+      <div class="stack stack--sm" style="margin-top:1.1rem">
+        ${sam.contact.phones.map((phone) => `
+          <div class="flex-between" style="gap:1rem; padding:.5rem 0; border-bottom:1px solid rgba(138,106,42,.25)">
+            <div>
+              <a class="mono" href="tel:${escapeHtml(phone.tel)}" style="color:var(--gold-ink); font-weight:700">${escapeHtml(phone.display)}</a>
+              <p class="micro muted">Phone / WhatsApp</p>
+            </div>
+            <a class="btn btn-outline btn-sm" href="${escapeHtml(phone.whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          </div>`).join("")}
+      </div>
+      ${sam.contact.email ? `<p class="small" style="margin-top:1rem"><span class="micro muted">Email · </span><a class="mono" href="mailto:${escapeHtml(sam.contact.email)}" style="color:var(--gold-ink); font-weight:700">${escapeHtml(sam.contact.email)}</a></p>` : ""}
+      <p class="micro muted" style="margin-top:1rem">No payment is processed on this site. Booking is a direct conversation.</p>`;
+  } catch (error) {
+    console.error(error);
+    headlineEl.textContent = "The biography could not load. Please refresh.";
+    careerEl.innerHTML = `<div class="card"><p class="muted small">Roles could not load. Please refresh.</p></div>`;
+    programsEl.innerHTML = `<div class="card"><p class="muted small">Programs could not load. Please refresh.</p></div>`;
+    onlineEl.innerHTML = `<div class="card"><p class="muted small">Channels could not load. Please refresh.</p></div>`;
+    contactEl.innerHTML = `<p class="small muted">Contact details could not load. Please refresh.</p>`;
+  }
+</script>
+</body>
+</html>

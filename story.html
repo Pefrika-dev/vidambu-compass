@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Growth story · Vidambu Compass</title>
+  <meta name="description" content="A private transformation timeline: starting point, actions, evidence, mentor feedback and current position.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/compass.css">
+</head>
+<body>
+<main id="main">
+  <section class="section">
+    <div class="wrap">
+      <div id="app" aria-live="polite"><p class="muted">Loading your growth story…</p></div>
+    </div>
+  </section>
+</main>
+
+<script type="module">
+  import {
+    mountChrome, requireAuth, getStudentRecord, progressStats, escapeHtml, fmtDate,
+    ringSvg, downloadFile, seedSampleData, toast,
+  } from "./js/compass/app.js";
+
+  mountChrome({ active: "story.html" });
+  const user = requireAuth(["student"]);
+  const app = document.getElementById("app");
+
+  function findActionTitle(program, actionId) {
+    for (const week of program.weeks) {
+      const action = week.actions.find((item) => item.id === actionId);
+      if (action) return action.title;
+    }
+    return actionId;
+  }
+
+  function attachment(item) {
+    if (!item.dataUrl) return "";
+    if (item.type === "photo") {
+      return `<img src="${item.dataUrl}" alt="Evidence attachment: ${escapeHtml(item.title)}" style="max-height:220px; border-radius:6px; margin-top:.6rem; border:1px solid var(--line)">`;
+    }
+    if (item.type === "audio") {
+      return `<audio controls src="${item.dataUrl}" style="margin-top:.6rem; width:100%"></audio>`;
+    }
+    return `<p class="micro" style="margin-top:.5rem"><a href="${item.dataUrl}" download="${escapeHtml(item.fileName || "evidence")}" style="color:var(--gold-ink); font-weight:700">Download attachment</a></p>`;
+  }
+
+  function render() {
+    const record = getStudentRecord();
+    if (!record.program || !record.blueprint) {
+      app.innerHTML = `
+        <div class="stack stack--lg">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Growth story</p>
+            <h1 class="display">Proof starts with a first action.</h1>
+            <p class="lede">Complete the assessment, then add evidence as you go. Your story builds itself from the record.</p>
+          </div>
+          <div class="cluster">
+            <a class="btn btn-primary" href="assessment.html">Start assessment</a>
+            <button class="btn btn-outline" type="button" id="seed-sample">Load sample data</button>
+          </div>
+        </div>`;
+      document.getElementById("seed-sample").addEventListener("click", async () => {
+        await seedSampleData();
+        render();
+      });
+      return;
+    }
+
+    const stats = progressStats(record.program, record.completions);
+    const events = [];
+
+    events.push({
+      date: record.blueprint.createdAt,
+      type: "start",
+      title: "Starting point",
+      body: `Baseline progress score: ${record.blueprint.baseline.score}/100. ${record.blueprint.recommendedPath.title}.`,
+      week: 0,
+    });
+
+    Object.entries(record.completions).forEach(([actionId, meta]) => {
+      events.push({
+        date: meta.completedAt,
+        type: "action",
+        title: findActionTitle(record.program, actionId),
+        body: `Action completed · week ${meta.week}.`,
+        week: meta.week,
+      });
+    });
+
+    record.reflections.forEach((item) => {
+      events.push({
+        date: item.createdAt,
+        type: "reflection",
+        title: `Reflection · week ${item.week}`,
+        body: item.text,
+        week: item.week,
+      });
+    });
+
+    record.evidence.forEach((item) => {
+      events.push({
+        date: item.createdAt,
+        type: "evidence",
+        title: item.title,
+        body: item.note || "Evidence added.",
+        week: item.week,
+        evidence: item,
+      });
+    });
+
+    record.feedback.forEach((item) => {
+      events.push({
+        date: item.createdAt,
+        type: "feedback",
+        title: `Mentor feedback · week ${item.week}`,
+        body: `${item.comment}${item.approveMilestone ? " · milestone approved" : ""}`,
+        week: item.week,
+        feedback: item,
+      });
+    });
+
+    events.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+    app.innerHTML = `
+      <div class="stack stack--lg">
+        <div class="flex-between">
+          <div class="stack stack--sm">
+            <p class="eyebrow">Growth story · private timeline</p>
+            <h1 class="display" style="font-size:clamp(2.2rem,5vw,3.4rem)">The record, not the highlight reel.</h1>
+          </div>
+          <div class="cluster">
+            <button class="btn btn-outline" type="button" id="download-story">Download summary</button>
+            <a class="btn btn-primary" href="daily.html">Add evidence</a>
+          </div>
+        </div>
+
+        <div class="story-banner">
+          <div class="grid grid-2" style="align-items:center">
+            <div class="stack stack--sm">
+              <p class="eyebrow on-dark">Starting point</p>
+              <p class="story-score">${record.blueprint.baseline.score}<span style="font-size:1.2rem; color:rgba(246,240,228,.6)">/100</span></p>
+              <p class="small" style="color:rgba(246,240,228,.75)">${fmtDate(record.blueprint.createdAt)} · self-reported baseline, not a diagnosis.</p>
+              <div class="cluster" style="margin-top:.4rem">
+                ${record.blueprint.priorities.map((priority) => `<span class="badge badge--dark">${escapeHtml(priority.label)}</span>`).join("")}
+              </div>
+            </div>
+            <div class="flex-between" style="justify-content:flex-end; gap:2rem">
+              <div style="text-align:center">
+                ${ringSvg(stats.percent, { dark: true, size: 118 })}
+                <p class="micro" style="color:rgba(246,240,228,.55); margin-top:.35rem">Current position</p>
+              </div>
+              <div class="stack stack--sm">
+                <p class="small" style="color:rgba(246,240,228,.8)"><b>${stats.done}</b> of ${stats.total} actions</p>
+                <p class="small" style="color:rgba(246,240,228,.8)"><b>${stats.weeksComplete}</b> week${stats.weeksComplete === 1 ? "" : "s"} complete</p>
+                <p class="small" style="color:rgba(246,240,228,.8)"><b>${record.evidence.length}</b> evidence item${record.evidence.length === 1 ? "" : "s"}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="note ${record.consents.publicStory ? "note--ok" : ""}">
+          ${record.consents.publicStory
+            ? "<b>Public story consent is on.</b> In production this would publish a consented summary link. This demo publishes nothing."
+            : "<b>Your story is private.</b> Nothing is published. Sharing requires explicit consent in <a href=\"profile.html\">Profile</a>."}
+        </div>
+
+        <div class="sidebar-layout">
+          <div class="stack stack--lg">
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Transformation timeline</p>
+                  <h2 class="card-title">${events.length} recorded moments</h2>
+                </div>
+                <span class="badge badge--gold">Private</span>
+              </div>
+              ${events.length ? `<div class="timeline">
+                ${events.map((event) => `
+                  <div class="timeline-item ${event.type === "feedback" ? "timeline-item--ok" : event.type === "action" ? "timeline-item--muted" : ""}">
+                    <p class="timeline-date">${fmtDate(event.date, { short: true })}${event.week ? ` · week ${event.week}` : ""} · ${event.type}</p>
+                    <p class="timeline-title">${escapeHtml(event.title)}</p>
+                    <p class="small muted" style="margin-top:.2rem; white-space:pre-line">${escapeHtml(event.body)}</p>
+                    ${event.type === "feedback" && event.feedback ? `<p class="micro muted" style="margin-top:.35rem">${escapeHtml(event.feedback.mentorName)} · ${event.feedback.rating}/5</p>` : ""}
+                    ${event.evidence ? attachment(event.evidence) : ""}
+                  </div>`).join("")}
+              </div>` : `<p class="muted small">No moments recorded yet.</p>`}
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <p class="card-kicker">Weekly record</p>
+                  <h2 class="card-title">Where the proof lives</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="table">
+                  <thead>
+                    <tr><th>Week</th><th>Theme</th><th>Actions</th><th>Reflection</th><th>Evidence</th><th>Mentor</th></tr>
+                  </thead>
+                  <tbody>
+                    ${record.program.weeks.map((week) => {
+                      const done = week.actions.filter((action) => record.completions[action.id]).length;
+                      const reflection = record.reflections.find((item) => item.week === week.week);
+                      const evidenceCount = record.evidence.filter((item) => item.week === week.week).length;
+                      const feedback = record.feedback.find((item) => item.week === week.week);
+                      return `<tr>
+                        <td class="mono">${String(week.week).padStart(2, "0")}</td>
+                        <td>${escapeHtml(week.theme)}</td>
+                        <td>${done}/${week.actions.length}</td>
+                        <td>${reflection ? `Yes${reflection.difficulty ? ` · ${reflection.difficulty}/5` : ""}` : "—"}</td>
+                        <td>${evidenceCount || "—"}</td>
+                        <td>${feedback ? `${feedback.rating}/5${feedback.approveMilestone ? " ✓" : ""}` : week.mentorCheckIn ? "Due" : "—"}</td>
+                      </tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="card card--gold">
+              <p class="eyebrow">Evidence gallery</p>
+              ${record.evidence.length ? `<div class="stack stack--sm" style="margin-top:.7rem">
+                ${record.evidence.slice().reverse().map((item) => `
+                  <div class="card card--soft card--flat">
+                    <div class="flex-between">
+                      <p class="small" style="font-weight:700">${escapeHtml(item.title)}</p>
+                      <span class="badge">${escapeHtml(item.type)}</span>
+                    </div>
+                    ${item.note ? `<p class="micro muted" style="margin-top:.3rem">${escapeHtml(item.note)}</p>` : ""}
+                    ${attachment(item)}
+                    <p class="micro muted" style="margin-top:.3rem">Week ${item.week} · ${fmtDate(item.createdAt, { short: true })}</p>
+                  </div>`).join("")}
+              </div>` : `<p class="small muted" style="margin-top:.6rem">No evidence yet. Add a note, document, photo or audio from the Daily Three page.</p>`}
+            </div>
+
+            <div class="card">
+              <p class="eyebrow">Mentor feedback</p>
+              ${record.feedback.length ? `<div class="stack stack--sm" style="margin-top:.7rem">
+                ${record.feedback.slice().reverse().map((item) => `
+                  <div>
+                    <div class="flex-between">
+                      <p class="small" style="font-weight:700">Week ${item.week}</p>
+                      <span class="badge badge--ok">${item.rating}/5</span>
+                    </div>
+                    <p class="small muted" style="margin-top:.2rem">${escapeHtml(item.comment)}</p>
+                    ${item.approveMilestone ? `<p class="micro" style="color:var(--accent); margin-top:.2rem">Milestone approved</p>` : ""}
+                  </div>`).join("")}
+              </div>` : `<p class="small muted" style="margin-top:.6rem">No mentor feedback yet.</p>`}
+            </div>
+          </aside>
+        </div>
+      </div>`;
+
+    document.getElementById("download-story").addEventListener("click", () => {
+      const lines = [
+        "VIDAMBU COMPASS — GROWTH STORY",
+        `Student: ${user?.name || "Student"}`,
+        `Generated: ${new Date().toLocaleString("en-GB")}`,
+        "",
+        `Starting point: ${record.blueprint.baseline.score}/100 on ${fmtDate(record.blueprint.createdAt)}`,
+        `Recommended path: ${record.blueprint.recommendedPath.title}`,
+        `Priorities: ${record.blueprint.priorities.map((priority) => priority.label).join("; ")}`,
+        `Progress: ${stats.percent}% · ${stats.done}/${stats.total} actions · ${stats.weeksComplete} weeks complete`,
+        "",
+        "WEEKLY RECORD",
+      ];
+      record.program.weeks.forEach((week) => {
+        const done = week.actions.filter((action) => record.completions[action.id]).length;
+        lines.push("", `Week ${week.week} — ${week.theme} (${done}/${week.actions.length} actions)`);
+        week.actions.forEach((action) => {
+          lines.push(`  [${record.completions[action.id] ? "x" : " "}] ${action.title}`);
+        });
+        const reflection = record.reflections.find((item) => item.week === week.week);
+        if (reflection) lines.push(`  Reflection${reflection.difficulty ? ` (difficulty ${reflection.difficulty}/5)` : ""}: ${reflection.text}`);
+        record.evidence.filter((item) => item.week === week.week).forEach((item) => {
+          lines.push(`  Evidence: ${item.title} — ${item.note || ""}`);
+        });
+        const feedback = record.feedback.find((item) => item.week === week.week);
+        if (feedback) lines.push(`  Mentor (${feedback.mentorName}, ${feedback.rating}/5): ${feedback.comment}`);
+      });
+      lines.push("", "This record is self-reported plus mentor feedback. It is not a clinical assessment.");
+      downloadFile("vidambu-compass-growth-story.txt", lines.join("\n"), "text/plain");
+      toast("Growth story summary downloaded.", "ok");
+    });
+  }
+
+  if (user) render();
+</script>
+</body>
+</html>
