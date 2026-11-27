@@ -2,7 +2,7 @@
 
 **Know your direction. Follow your plan. Prove your progress.**
 
-A mentorship operating system for Kenyan academic mentor, strategist, author and motivational speaker **Sam Vidambu**. It turns a student's goal into a measurable 90-day transformation through one continuous pipeline:
+A mentorship operating system for Kenyan academic mentor, strategist, author and motivational speaker **Sam Vidambu**. It turns a student's goal into a measurable 12-week transformation through one continuous pipeline:
 
 **Clarity Assessment → Student Blueprint → 12-week Ascension Path → Daily Three → Growth Story**
 

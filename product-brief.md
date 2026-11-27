@@ -24,7 +24,7 @@ Clarity Assessment → Student Blueprint → 12-week Ascension Path → Daily Th
 
 ## IA
 
-Landing, About Sam & method, Assessment/onboarding, Student dashboard, 90-day program, Daily actions, Progress/Growth Story, Resource library, Ask Sam, Circles, Events/booking, Student profile/privacy, Parent summary, Mentor dashboard, Admin dashboard.
+Landing, About Sam & method, Assessment/onboarding, Student dashboard, 12-week program, Daily actions, Progress/Growth Story, Resource library, Ask Sam, Circles, Events/booking, Student profile/privacy, Parent summary, Mentor dashboard, Admin dashboard.
 
 ## Data model
 

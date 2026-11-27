@@ -75,7 +75,7 @@
             <p class="lede">Export it, delete it, or decide exactly what a parent and mentor can see. Nothing sensitive is shared by default.</p>
           </div>
           <div class="cluster">
-            <span class="badge ${user.demo ? "badge--warn" : "badge--ok"}">${user.demo ? "Demo account" : "Local account"}</span>
+            <span class="badge ${user.demo ? "badge--warn" : "badge--ok"}">${user.demo ? "Preview account" : "Local account"}</span>
             <button class="btn btn-outline" type="button" id="signout">Sign out</button>
           </div>
         </div>
@@ -129,7 +129,7 @@
             </label>
             <label class="checkline">
               <input type="checkbox" data-consent="publicStory" ${record.consents.publicStory ? "checked" : ""}>
-              <span><b>Public growth story.</b> Consent to a shareable summary. This demo publishes nothing; production requires a separate review step.</span>
+              <span><b>Public growth story.</b> Consent to a shareable summary. This preview publishes nothing; production requires a separate review step.</span>
             </label>
           </div>
         </div>` : `

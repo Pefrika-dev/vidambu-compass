@@ -25,7 +25,7 @@
         </div>
 
         <div class="note">
-          <b>Private by design.</b> Circle notes in this demo are stored on this device only and are not visible to other members. In production, circle posts are visible only to circle members and the moderator.
+          <b>Private by design.</b> Circle notes in this preview are stored on this device only and are not visible to other members. In production, circle posts are visible only to circle members and the moderator.
         </div>
 
         <div class="grid grid-2" id="circle-list">
@@ -104,7 +104,7 @@
           ${joined ? `
             <div class="field" style="margin-top:1rem">
               <label for="note-${circle.id}">Your private note</label>
-              <textarea id="note-${circle.id}" rows="3" maxlength="600" placeholder="Keep a note for yourself. Not shared in this demo.">${escapeHtml(notes[circle.id] || "")}</textarea>
+              <textarea id="note-${circle.id}" rows="3" maxlength="600" placeholder="Keep a note for yourself. Never shown to other members.">${escapeHtml(notes[circle.id] || "")}</textarea>
               <button class="btn btn-outline btn-sm" type="button" data-save-note="${circle.id}">Save private note</button>
             </div>
             <button class="btn btn-ghost btn-sm" type="button" data-leave="${circle.id}" style="margin-top:.5rem">Leave circle</button>

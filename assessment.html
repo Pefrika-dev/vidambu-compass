@@ -32,7 +32,7 @@
             <p class="muted small" id="gate-message">Sign in as a student to save your blueprint and plan.</p>
             <div class="cluster">
               <a class="btn btn-primary" href="auth.html?role=student&next=assessment.html">Sign in as student</a>
-              <button class="btn btn-outline" type="button" id="gate-demo">Continue as demo student</button>
+              <button class="btn btn-outline" type="button" id="gate-demo">Continue with preview data</button>
             </div>
           </div>
         </div>
@@ -428,7 +428,7 @@
   });
 
   gateDemo.addEventListener("click", () => {
-    signIn({ role: "student", name: "Amani Demo", email: "student@demo.vidambucompass.local", demo: true });
+    signIn({ role: "student", name: "Amani (preview)", email: "student@preview.vidambucompass.local", demo: true });
     start().catch((error) => {
       console.error(error);
       gateMessage.textContent = "The assessment could not load. Please refresh the page.";

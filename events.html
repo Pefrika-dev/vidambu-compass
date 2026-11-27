@@ -25,7 +25,7 @@
         </div>
 
         <div class="note">
-          <b>Booking is local in this demo.</b> Seats are not reserved on a server. Calendar reminders are real `.ics` files you can import into your calendar.
+          <b>Booking is saved locally in this preview.</b> Seats are not reserved on a server. Calendar reminders are real `.ics` files you can import into your calendar.
         </div>
 
         <div class="sidebar-layout">
@@ -151,7 +151,7 @@
       button.addEventListener("click", () => {
         toggleBooking(button.dataset.book);
         const stillBooked = store.getBookings().items.some((item) => item.eventId === button.dataset.book);
-        toast(stillBooked ? "Seat booked in this demo." : "Booking cancelled.", "ok");
+        toast(stillBooked ? "Seat saved in this preview." : "Booking cancelled.", "ok");
         render();
       });
     });

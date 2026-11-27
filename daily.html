@@ -293,7 +293,7 @@
       if (file) {
         dataUrl = (await fileToDataUrl(file)) || "";
         if (!dataUrl) {
-          note = `${note}${note ? " " : ""}(Attachment not stored locally: file exceeded the 700 KB demo limit.)`;
+          note = `${note}${note ? " " : ""}(Attachment not stored locally: file exceeded the 700 KB local limit.)`;
         }
       }
       const item = addEvidence({

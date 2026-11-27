@@ -1,5 +1,5 @@
 /**
- * Vidambu Compass — client-side state store (local demo mode).
+ * Vidambu Compass — client-side state store (local preview mode).
  * Shape follows the future Supabase-backed model; swap implementations per environment.
  */
 

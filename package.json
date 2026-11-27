@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Vidambu Compass — mentorship operating system that turns students’ goals into measurable 90-day transformations.",
+  "description": "Vidambu Compass — mentorship operating system that turns students’ goals into measurable 12-week transformations.",
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",

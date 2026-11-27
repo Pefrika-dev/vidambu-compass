@@ -2,7 +2,7 @@
   "product": {
     "name": "Vidambu Compass",
     "tagline": "Know your direction. Follow your plan. Prove your progress.",
-    "promise": "An mentorship operating system that turns students’ goals into measurable 90-day transformations.",
+    "promise": "A mentorship operating system that turns students’ goals into measurable 12-week transformations.",
     "mentor": {
       "name": "Sam Vidambu",
       "role": "Kenyan academic mentor, strategist, author and motivational speaker"
@@ -157,7 +157,7 @@
     { "week": 9, "theme": "Deep practice", "actions": ["Practice beyond current comfort zone.", "Use spaced repetition.", "Get feedback on a draft work."] },
     { "week": 10, "theme": "Reflection and clarity", "actions": ["Write a structured reflection.", "Identify one lesson learned.", "Confirm the next milestone."] },
     { "week": 11, "theme": "Momentum", "actions": ["Sustain the rhythm.", "Remove friction for next weeks.", "Celebrate evidence, not intensity."] },
-    { "week": 12, "theme": "Proof and next step", "actions": ["Compile the Growth Story.", "Submit final check-in.", "Set the next 90-day direction."] }
+    { "week": 12, "theme": "Proof and next step", "actions": ["Compile the Growth Story.", "Submit final check-in.", "Set the next 12-week direction."] }
   ],
   "resources": [
     { "id": "res-flashcards", "title": "Spaced repetition starter guide", "type": "article", "level": "beginner", "minutes": 6, "summary": "How to build a spaced repetition routine for exams.", "url": null },
