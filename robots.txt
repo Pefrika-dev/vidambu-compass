@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /auth.html
+Disallow: /dashboard.html
+Disallow: /profile.html
+Disallow: /portal.html
+Disallow: /planner.html
+Disallow: /parent.html
+Disallow: /mentor.html
+Sitemap: https://vidambu-compass.vercel.app/sitemap.xml
