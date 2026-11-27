@@ -53,7 +53,7 @@
       record,
       stats,
       cards: [
-        ["Students with a plan", record.program ? "1" : "0", "local preview student"],
+        ["Students with a plan", record.program ? "1" : "0", "local student"],
         ["Assessments completed", String(store.getAssessments().items.length), "all time, this browser"],
         ["Actions completed", `${stats.done}/${stats.total || 0}`, `${stats.percent}% of plan`],
         ["Evidence items", String(record.evidence.length), "submitted for review"],
@@ -123,7 +123,7 @@
               <div class="flex-between"><span class="small">Current week</span><span class="mono">${stats.currentWeek}</span></div>
               <div class="flex-between"><span class="small">Student</span><span class="small">${escapeHtml(record.profile?.name || "—")}</span></div>
             </div>
-            <p class="micro muted" style="margin-top:.8rem">Preview analytics come from this browser only. Production analytics aggregate anonymised Supabase data.</p>
+            <p class="micro muted" style="margin-top:.8rem">Analytics here reflect this browser. Production analytics aggregate anonymised Supabase data.</p>
           </div>
         </div>
 
@@ -846,7 +846,7 @@
         <div id="admin-panel" role="tabpanel" aria-label="${escapeHtml(activeTab)}">${panel()}</div>
 
         <div class="note">
-          <b>Preview boundary.</b> This admin panel edits a local content overlay. In production it writes to Supabase tables behind role-checked API routes; analytics are aggregated and access is audited.
+          <b>Local boundary.</b> This admin panel edits a local content overlay. In production it writes to Supabase tables behind role-checked API routes; analytics are aggregated and access is audited.
         </div>
       </div>`;
 

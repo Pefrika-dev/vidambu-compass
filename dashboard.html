@@ -52,11 +52,11 @@
           <div class="flex-between">
             <div class="stack stack--sm">
               <h2 class="card-title">No plan yet</h2>
-              <p class="small muted">You can start fresh, or load clearly labelled sample data to explore the dashboard, evidence and mentor flows.</p>
+              <p class="small muted">You can start fresh, or explore the dashboard, evidence and mentor flows with example data.</p>
             </div>
             <div class="cluster">
               <a class="btn btn-primary" href="assessment.html">Start assessment</a>
-              <button class="btn btn-outline" type="button" id="seed-sample">Load sample data</button>
+              <button class="btn btn-outline" type="button" id="seed-sample">Explore with example data</button>
             </div>
           </div>
         </div>
@@ -68,7 +68,7 @@
         render();
       } catch (error) {
         console.error(error);
-        toast("Sample data could not be loaded.", "danger");
+        toast("Example data could not be loaded.", "danger");
       }
     });
   }
@@ -110,7 +110,7 @@
 
     app.innerHTML = `
       <div class="stack stack--lg">
-        ${record.profile?.sample ? `<div class="note"><b>Sample data.</b> This dashboard is pre-filled with clearly labelled sample progress so the flows can be reviewed. Delete it from <a href="profile.html">your profile</a>.</div>` : ""}
+        ${record.profile?.sample ? `<div class="note"><b>Example data.</b> This dashboard is pre-filled with example progress so the flows can be explored. Delete it from <a href="profile.html">your profile</a>.</div>` : ""}
 
         <div class="flex-between">
           <div class="stack stack--sm">

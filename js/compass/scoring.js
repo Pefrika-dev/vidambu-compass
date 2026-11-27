@@ -170,6 +170,6 @@ export function computeBlueprint(answers) {
     baseline,
     recommendedPath,
     honestyNote:
-      "This blueprint is generated from self-reported information. It is not a clinical or scientific diagnosis, and no score should be treated as deterministic.",
+      "This blueprint is based on the answers you provided. It is a planning aid, not a clinical or scientific diagnosis, and no score should be treated as fixed.",
   };
 }

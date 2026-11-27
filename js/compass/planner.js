@@ -2,7 +2,7 @@
  * Vidambu Compass — Target & Revision Planner logic.
  * Pure functions only: no DOM, no storage, no network.
  *
- * Grade bands are illustrative planning aids, never official predictions.
+ * Grade bands are planning aids, never official predictions.
  */
 
 export function bandForGrade(bands, grade) {
@@ -70,8 +70,8 @@ export function buildRevisionPlan({
     allocation,
     weeks: duration,
     caveat: system === "cbe"
-      ? "Illustrative CBE levels — confirm against current KICD guidance."
-      : "Illustrative KCSE bands — confirm against current KNEC guidance.",
+      ? "Planning guide — confirm current levels against KICD guidance."
+      : "Planning guide — confirm current bands against KNEC guidance.",
     checkpoints: [
       `Weeks 1–2: protect ${focus ? focus.hoursPerWeek : 3} hours a week for ${focus ? focus.name : "your weakest subject"}.`,
       "Every week: retrieve before re-reading, then complete one timed question per priority subject.",
@@ -87,7 +87,7 @@ export function formatPlanText(plan, { name = "", targetLabel = "" } = {}) {
     name ? `Student: ${name}` : "",
     `Target: ${targetLabel || plan.targetGrade || "—"}`,
     `Weeks: ${plan.weeks}`,
-    plan.pointGap !== null ? `Illustrative points gap: ${plan.pointGap}` : "",
+    plan.pointGap !== null ? `Planning points gap: ${plan.pointGap}` : "",
     "",
     "Weekly hours by priority:",
     ...plan.allocation.map((item) => `${item.priority}. ${item.name} — ${item.hoursPerWeek} hours/week (current ${item.score})`),

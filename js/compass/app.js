@@ -175,8 +175,8 @@ export function signIn({ role, name, email, demo = false }) {
   const user = {
     id: uid("user"),
     role,
-    name: name || (demo ? "Preview " + ROLE_LABEL[role] : "Compass " + ROLE_LABEL[role]),
-    email: email || `${role}@preview.vidambucompass.local`,
+    name: name || (demo ? ROLE_LABEL[role] : "Compass " + ROLE_LABEL[role]),
+    email: email || `${role}@vidambucompass.local`,
     demo,
     signedInAt: new Date().toISOString(),
   };
@@ -318,7 +318,7 @@ export function mountChrome({ active = "" } = {}) {
         <div class="footer-bottom">
           <span>© ${new Date().getFullYear()} Vidambu Compass. Built for Sam Vidambu’s mentorship practice.</span>
           <span>Designed and developed by <a class="credit-link" href="https://thomashondochacha.co.ke" target="_blank" rel="noopener noreferrer">Thomas Hondo Chacha</a></span>
-          <span>Preview environment — data stays in this browser. Payments are arranged directly with Sam.</span>
+          <span>Progress is saved in this browser. Payments are arranged directly with Sam.</span>
         </div>
       </div>
     </footer>`;
@@ -520,7 +520,7 @@ export function toggleBooking(eventId) {
   return next;
 }
 
-/* ---------------- sample data ---------------- */
+/* ---------------- example data ---------------- */
 
 export async function seedSampleData() {
   const user = getSession();
@@ -598,8 +598,8 @@ export async function seedSampleData() {
   });
   store.saveStudent({
     profile: {
-      name: user?.name || "Preview Student",
-      email: user?.email || "student@preview.vidambucompass.local",
+      name: user?.name || "Student",
+      email: user?.email || "student@vidambucompass.local",
       sample: true,
     },
   });

@@ -34,7 +34,7 @@ Hakuna akaunti, hakuna data ya kibinafsi inayohitajika. Kipimo hiki ni cha uelew
 |---|---|---|
 | 1 | "Unadhani hii ni ya nini, na ni ya nani?" | Anajua kuna sehemu ya wazazi/shule, si wanafunzi tu. |
 | 2 | "Tafuta sehemu ya mzazi au mkuu wa shule." | Anapata **Open the parent portal** kwenye ukurasa wa kwanza. |
-| 3 | "Ungepiggaje click ili ku-book Sam?" | Anapata **Book a session** bila kutafuta sana. |
+| 3 | "Ungepigaje click ili ku-book Sam?" | Anapata **Book a session** bila kutafuta sana. |
 | 4 | "Takwimu za athari ziko wapi? Unaziamini?" | Anakubali hali ya **Not published / Awaiting verified data** kama ukweli, si kosa. |
 | 5 | "Ni kitu gani kilichokufanya usiweze kuendelea?" | Anataja sehemu iliyomkwamisha. |
 
